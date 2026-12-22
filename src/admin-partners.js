@@ -25,7 +25,7 @@ function pagePartners(tab) {
           <td><div class="row"><div class="avatar">${esc(initials(p.name))}</div><div><div class="cell-main">${esc(p.name)}</div><div class="cell-sub">${esc(p.contact)} · ${esc(p.email)}</div></div></div></td>
           <td class="num">${esc(p.eik)}</td>
           <td>${badge(loc(cat?.name), 'green')}</td>
-          <td>${esc(dayOfWeekName(p.deliveryDay))}</td>
+          <td>${esc(deliveryDayLabel(p))}</td>
           <td class="right num">${s.count}</td>
           <td class="right num strong">${money(s.rev)}</td>
           <td>${s.last ? esc(timeAgo(s.last)) : '—'}</td>
@@ -71,7 +71,7 @@ function registrationCard(p) {
       ${p.message ? `<div class="callout">${ic('message', 16)}<div>„${L(p.message)}“</div></div>` : ''}
       <div class="grid g-2">
         ${field(tr('Ценова група', 'Price group'), `<select class="select" data-bind="ui.partners.reg.${p.id}.cat">${options(state.priceCategories, r.cat)}</select>`)}
-        ${field(tr('Ден за доставка', 'Delivery day'), `<select class="select" data-bind="ui.partners.reg.${p.id}.day">${dayOptions(r.day)}</select>`)}
+        ${field(tr('Ден за доставка', 'Delivery day'), `<select class="select" data-bind="ui.partners.reg.${p.id}.day"><option value="" ${r.day ? '' : 'selected'}>${tr('— Без фиксиран ден —', '— No fixed day —')}</option>${dayOptions(r.day)}</select>`)}
       </div>
     </div>
     <div class="card-foot row between">${btn(tr('Откажи', 'Decline'), { action: 'regReject', data: { id: p.id }, variant: 'danger', size: 'sm' })}${btn(tr('Одобри и изпрати покана', 'Approve and send invitation'), { action: 'regApprove', data: { id: p.id }, icon: 'check', variant: 'primary', size: 'sm' })}</div>
@@ -82,7 +82,7 @@ ACTIONS.regApprove = (d) => {
   const r = ui.partners.reg[p.id];
   p.status = 'active';
   p.priceCategoryId = r.cat;
-  p.deliveryDay = Number(r.day);
+  p.deliveryDay = Number(r.day) || null;
   state.notifications.forEach((n) => n.kind === 'registration' && n.text.bg.includes(p.name) && (n.read = true));
   audit(bi(`Одобри регистрацията на ${p.name} (${loc(byId(state.priceCategories, r.cat).name)})`, `Approved registration of ${p.name}`));
   commit();
@@ -117,11 +117,10 @@ function partnerForm() {
         'priceCategoryId',
         tr('Определя цените, които партньорът вижда.', 'Defines the prices the partner sees.'),
       )}
-      ${reqField(
+      ${field(
         tr('Ден за доставка', 'Delivery day'),
-        `<select class="select" data-bind="ui.f.deliveryDay" data-oninput="clearFieldErr" data-key="deliveryDay">${f.$new ? `<option value="" ${f.deliveryDay ? '' : 'selected'} disabled>${tr('— Изберете —', '— Choose —')}</option>` : ''}${dayOptions(f.deliveryDay)}</select>`,
-        'deliveryDay',
-        tr('От него се изчислява датата на доставка.', 'Used to calculate the delivery date.'),
+        `<select class="select" data-bind="ui.f.deliveryDay"><option value="" ${f.deliveryDay ? '' : 'selected'}>${tr('— Без фиксиран ден —', '— No fixed day —')}</option>${dayOptions(f.deliveryDay)}</select>`,
+        tr('По избор. Без него датата на доставка е следващият работен ден; при потвърждението може да се смени.', 'Optional. Without it the delivery date is the next working day; it can be changed at confirmation.'),
       )}
       ${ui.modal.type === 'partnerEdit' ? field(tr('Достъп до портала', 'Portal access'), switchEl(f.status !== 'blocked', 'data-bind="ui.f.active"', tr('Активен', 'Active'))) : ''}
     </div>
@@ -140,7 +139,6 @@ function partnerErrors(f) {
     e.email = tr('Вече има партньор с този имейл.', 'A partner with this email already exists.');
   if (!v('address')) e.address = tr('Въведете адрес за доставка.', 'Enter a delivery address.');
   if (!v('priceCategoryId')) e.priceCategoryId = tr('Изберете ценова група.', 'Choose a price group.');
-  if (!v('deliveryDay')) e.deliveryDay = tr('Изберете ден за доставка.', 'Choose a delivery day.');
   return e;
 }
 const PARTNER_FIELDS = ['name', 'eik', 'contact', 'email', 'phone', 'address', 'priceCategoryId', 'deliveryDay', 'status'];
@@ -186,7 +184,7 @@ ACTIONS.savePartner = () => {
   if (isNew) {
     const p = { id: uid('p'), status: 'active', lang: 'bg', createdAt: Date.now() };
     PARTNER_FIELDS.filter((k) => k !== 'status').forEach((k) => (p[k] = f[k]));
-    p.deliveryDay = Number(p.deliveryDay);
+    p.deliveryDay = Number(p.deliveryDay) || null;
     state.partners.push(p);
     audit(bi(`Създаде партньор ${p.name}`, `Created partner ${p.name}`));
     closeModal();
@@ -197,7 +195,7 @@ ACTIONS.savePartner = () => {
     const p = byId(state.partners, ui.modal.partnerId);
     const oldCat = p.priceCategoryId;
     PARTNER_FIELDS.filter((k) => k !== 'status').forEach((k) => (p[k] = f[k]));
-    p.deliveryDay = Number(p.deliveryDay);
+    p.deliveryDay = Number(p.deliveryDay) || null;
     p.status = f.active ? 'active' : 'blocked';
     audit(
       oldCat !== p.priceCategoryId
@@ -253,7 +251,7 @@ ACTIONS.importFile = async (d, el) => {
   const header = (rows[headerIdx] || []).map((c) => String(c).trim().toLowerCase());
   const col = {};
   IMPORT_COLS.forEach(([key, n]) => (col[key] = header.findIndex((h) => h === n.bg.toLowerCase() || h === n.en.toLowerCase())));
-  const missing = IMPORT_COLS.filter(([key]) => ['name', 'eik', 'email', 'address', 'group', 'day'].includes(key) && col[key] < 0).map(([, n]) => loc(n));
+  const missing = IMPORT_COLS.filter(([key]) => ['name', 'eik', 'email', 'address', 'group'].includes(key) && col[key] < 0).map(([, n]) => loc(n));
   if (missing.length) return toast(tr(`Липсват колони: ${missing.join(', ')}. Използвайте шаблона.`, `Missing columns: ${missing.join(', ')}. Use the template.`), 'warn');
   const groupByName = (v) => state.priceCategories.find((g) => [g.name.bg, g.name.en].some((n) => n.toLowerCase() === String(v).trim().toLowerCase()));
   const parsed = rows
@@ -271,7 +269,7 @@ ACTIONS.importFile = async (d, el) => {
       if (!/^\S+@\S+\.\S+$/.test(x.email)) errors.push(tr('невалиден имейл', 'invalid email'));
       if (!x.address) errors.push(tr('липсва адрес за доставка', 'missing delivery address'));
       if (!group) errors.push(tr(`непозната ценова група „${x.groupRaw}“`, `unknown price group “${x.groupRaw}”`));
-      if (!x.deliveryDay) errors.push(tr(`непознат ден „${x.dayRaw}“`, `unknown day “${x.dayRaw}”`));
+      if (x.dayRaw && !x.deliveryDay) errors.push(tr(`непознат ден „${x.dayRaw}“`, `unknown day “${x.dayRaw}”`));
       x.errors = errors;
       x.existing = state.partners.find((p) => p.email.toLowerCase() === x.email.toLowerCase());
       return x;

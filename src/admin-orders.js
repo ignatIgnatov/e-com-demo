@@ -147,7 +147,11 @@ function pageOrderDetail(id) {
       ? `<div class="muted">${tr('Поръчката е отказана', 'The order was rejected')}${o.rejectReason ? `: ${L(o.rejectReason)}` : ''}.</div>`
       : `<div class="row mb-2"><div class="tl-dot slate">${ic('truck', 14)}</div><div class="strong" style="font-size:15px">${esc(fmtDateLong(o.deliveryDate))}</div></div>
        ${editable ? `<div class="field mt-3"><label>${tr('Промени датата', 'Change date')}</label><input type="date" class="input" value="${isoDay(o.deliveryDate)}" data-onchange="orderDelivery" data-order="${o.id}"></div>` : ''}
-       <div class="hint mt-2">${tr('Изчислена автоматично от деня за доставка на партньора', "Calculated from the partner's delivery day")} (${esc(dayOfWeekName(p.deliveryDay))}) ${tr('и крайния час за поръчки', 'and the order cut-off time')} ${esc(state.notify.cutoff)}. ${tr('При празници я променете ръчно.', 'Around holidays, change it manually.')}</div>`;
+       <div class="hint mt-2">${
+         p.deliveryDay
+           ? `${tr('Изчислена автоматично от деня за доставка на партньора', "Calculated from the partner's delivery day")} (${esc(dayOfWeekName(p.deliveryDay))}) ${tr('и крайния час за поръчки', 'and the order cut-off time')} ${esc(state.notify.cutoff)}.`
+           : `${tr('Партньорът няма фиксиран ден за доставка: следващият работен ден след крайния час за поръчки', 'The partner has no fixed delivery day: the next working day after the order cut-off time')} ${esc(state.notify.cutoff)}.`
+       } ${tr('При празници я променете ръчно.', 'Around holidays, change it manually.')}</div>`;
 
   return `
     ${pageHead(`${tr('Поръчка', 'Order')} №${o.number}`, `${statusBadge(o.status)} <span class="muted">· ${tr('създадена', 'created')} ${esc(fmtDateTime(o.createdAt))} (${esc(timeAgo(o.createdAt))})${o.createdBy ? ` · ${tr('въведена от', 'entered by')} ${esc(o.createdBy)}` : ''}</span>`, actions)}
@@ -180,7 +184,7 @@ function pageOrderDetail(id) {
         ${card(tr('Партньор', 'Partner'), `
           <div class="row mb-3"><div class="avatar">${esc(initials(p.name))}</div><div class="grow"><div class="cell-main">${esc(p.name)}</div><div class="cell-sub">${tr('ЕИК', 'UIC')} ${esc(p.eik)}</div></div></div>
           <dl class="dl"><dt>${tr('Ценова група', 'Price group')}</dt><dd>${esc(groupName(p.priceCategoryId))}</dd>
-          <dt>${tr('Ден за доставка', 'Delivery day')}</dt><dd>${esc(dayOfWeekName(p.deliveryDay))}</dd>
+          <dt>${tr('Ден за доставка', 'Delivery day')}</dt><dd>${esc(deliveryDayLabel(p))}</dd>
           <dt>${tr('Контакт', 'Contact')}</dt><dd>${esc(p.contact)}</dd><dt>${tr('Телефон', 'Phone')}</dt><dd>${esc(p.phone)}</dd><dt>${tr('Адрес', 'Address')}</dt><dd>${esc(p.address)}</dd></dl>`,
           { actions: btn('', { action: 'openPartner', data: { id: p.id }, icon: 'pencil', variant: 'ghost', size: 'sm', title: tr('Редактирай партньора', 'Edit partner') }) })}
         ${card(tr('Доставка', 'Delivery'), deliveryBody)}
@@ -420,7 +424,9 @@ MODALS.approve = () => {
         <div class="card pad"><div class="muted small">${tr('Общо с ДДС', 'Total incl. VAT')}</div><div class="strong num" style="font-size:18px">${money(t.gross)}</div></div>
         ${state.modules.documents ? `<div class="card pad"><div class="muted small">${tr('Стокова разписка', 'Delivery note')}</div><div class="strong num" style="font-size:18px">№${receiptNo(state.company.receiptNext)}</div></div>` : `<div class="card pad"><div class="muted small">${tr('Документи', 'Documents')}</div><div class="strong" style="font-size:14px">${tr('от Микроинвест', 'from Microinvest')}</div></div>`}
       </div>
-      ${field(tr('Дата на доставка', 'Delivery date'), `<input type="date" class="input" value="${esc(ui.f.date)}" data-bind="ui.f.date">`, tr(`Изчислена от деня за доставка на партньора (${dayOfWeekName(p.deliveryDay)}). При празници я променете.`, `Calculated from the partner's delivery day (${dayOfWeekName(p.deliveryDay)}). Change it around holidays.`))}
+      ${field(tr('Дата на доставка', 'Delivery date'), `<input type="date" class="input" value="${esc(ui.f.date)}" data-bind="ui.f.date">`, p.deliveryDay
+          ? tr(`Изчислена от деня за доставка на партньора (${dayOfWeekName(p.deliveryDay)}). При празници я променете.`, `Calculated from the partner's delivery day (${dayOfWeekName(p.deliveryDay)}). Change it around holidays.`)
+          : tr('Партньорът няма фиксиран ден за доставка: предложен е следващият работен ден. Променете я при нужда.', 'The partner has no fixed delivery day: the next working day is suggested. Change it if needed.'))}
       <label class="check"><input type="checkbox" ${ui.f.email ? 'checked' : ''} data-bind="ui.f.email"> ${state.modules.documents ? tr('Изпрати имейл до партньора: поръчката е потвърдена, със стоковата разписка и датата на доставка', 'Email the partner the delivery note and delivery date') : tr('Изпрати имейл до партньора: поръчката е потвърдена, с датата на доставка', 'Email the partner the confirmation and delivery date')} <span class="muted">(${esc(p.email)})</span></label>
       ${short.length ? `<div class="callout amber">${ic('alert', 16)}<div>${tr('Неналични в момента', 'Not available at the moment')}: ${short.map((l) => esc(variantName(l.variantId))).join(', ')}. ${tr('Коригирайте поръчката или одобрете въпреки това.', 'Correct the order or approve anyway.')}</div></div>` : ''}
       ${edited ? `<div class="callout amber">${ic('pencil', 16)}<div>${tr('Поръчката е коригирана. Партньорът ще види промените в имейла и в историята на поръчката.', 'The order was corrected. The partner will see the changes in the email and the order history.')}</div></div>` : ''}

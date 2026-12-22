@@ -170,11 +170,12 @@ const orderTotals = (o) => totals(o.lines);
 
 /** Delivery date: the partner's next delivery day; orders after the cut-off hour move one day later. */
 function calcDelivery(partner, createdAt) {
-  if (!partner || !partner.deliveryDay) return addDays(startOfDay(createdAt), 1);
   const [ch, cm] = String(state.notify?.cutoff || '14:00').split(':').map(Number);
   const d = new Date(createdAt);
   const afterCutoff = d.getHours() * 60 + d.getMinutes() >= ch * 60 + (cm || 0);
   let day = addDays(startOfDay(createdAt), afterCutoff ? 2 : 1);
+  // Without a delivery day (optional, Р53): the next working day after the cut-off (no Sundays).
+  if (!partner || !partner.deliveryDay) return new Date(day).getDay() === 0 ? addDays(day, 1) : day;
   const jsDay = partner.deliveryDay % 7;
   for (let i = 0; i < 7 && new Date(day).getDay() !== jsDay; i++) day = addDays(day, 1);
   return day;

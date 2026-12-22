@@ -112,6 +112,8 @@ function weekdayName(ts) {
 const fmtDateLong = (ts) => `${cap(weekdayName(ts))}, ${fmtDate(ts)}`;
 // 1 = Monday … 7 = Sunday (1 Jan 2024 was a Monday).
 const dayOfWeekName = (n) => cap(weekdayName(new Date(2024, 0, n).getTime()));
+// The delivery day is optional (Р53): without it the delivery date is the next working day.
+const deliveryDayLabel = (p) => (p && p.deliveryDay ? dayOfWeekName(p.deliveryDay) : tr('Без фиксиран ден', 'No fixed day'));
 function startOfDay(ts) {
   const d = new Date(ts);
   d.setHours(0, 0, 0, 0);

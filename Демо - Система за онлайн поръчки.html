@@ -721,6 +721,8 @@ function weekdayName(ts) {
 const fmtDateLong = (ts) => `${cap(weekdayName(ts))}, ${fmtDate(ts)}`;
 // 1 = Monday … 7 = Sunday (1 Jan 2024 was a Monday).
 const dayOfWeekName = (n) => cap(weekdayName(new Date(2024, 0, n).getTime()));
+// The delivery day is optional (Р53): without it the delivery date is the next working day.
+const deliveryDayLabel = (p) => (p && p.deliveryDay ? dayOfWeekName(p.deliveryDay) : tr('Без фиксиран ден', 'No fixed day'));
 function startOfDay(ts) {
   const d = new Date(ts);
   d.setHours(0, 0, 0, 0);
@@ -1640,11 +1642,12 @@ const orderTotals = (o) => totals(o.lines);
 
 /** Delivery date: the partner's next delivery day; orders after the cut-off hour move one day later. */
 function calcDelivery(partner, createdAt) {
-  if (!partner || !partner.deliveryDay) return addDays(startOfDay(createdAt), 1);
   const [ch, cm] = String(state.notify?.cutoff || '14:00').split(':').map(Number);
   const d = new Date(createdAt);
   const afterCutoff = d.getHours() * 60 + d.getMinutes() >= ch * 60 + (cm || 0);
   let day = addDays(startOfDay(createdAt), afterCutoff ? 2 : 1);
+  // Without a delivery day (optional, Р53): the next working day after the cut-off (no Sundays).
+  if (!partner || !partner.deliveryDay) return new Date(day).getDay() === 0 ? addDays(day, 1) : day;
   const jsDay = partner.deliveryDay % 7;
   for (let i = 0; i < 7 && new Date(day).getDay() !== jsDay; i++) day = addDays(day, 1);
   return day;
@@ -2333,7 +2336,11 @@ function pageOrderDetail(id) {
       ? `<div class="muted">${tr('Поръчката е отказана', 'The order was rejected')}${o.rejectReason ? `: ${L(o.rejectReason)}` : ''}.</div>`
       : `<div class="row mb-2"><div class="tl-dot slate">${ic('truck', 14)}</div><div class="strong" style="font-size:15px">${esc(fmtDateLong(o.deliveryDate))}</div></div>
        ${editable ? `<div class="field mt-3"><label>${tr('Промени датата', 'Change date')}</label><input type="date" class="input" value="${isoDay(o.deliveryDate)}" data-onchange="orderDelivery" data-order="${o.id}"></div>` : ''}
-       <div class="hint mt-2">${tr('Изчислена автоматично от деня за доставка на партньора', "Calculated from the partner's delivery day")} (${esc(dayOfWeekName(p.deliveryDay))}) ${tr('и крайния час за поръчки', 'and the order cut-off time')} ${esc(state.notify.cutoff)}. ${tr('При празници я променете ръчно.', 'Around holidays, change it manually.')}</div>`;
+       <div class="hint mt-2">${
+         p.deliveryDay
+           ? `${tr('Изчислена автоматично от деня за доставка на партньора', "Calculated from the partner's delivery day")} (${esc(dayOfWeekName(p.deliveryDay))}) ${tr('и крайния час за поръчки', 'and the order cut-off time')} ${esc(state.notify.cutoff)}.`
+           : `${tr('Партньорът няма фиксиран ден за доставка: следващият работен ден след крайния час за поръчки', 'The partner has no fixed delivery day: the next working day after the order cut-off time')} ${esc(state.notify.cutoff)}.`
+       } ${tr('При празници я променете ръчно.', 'Around holidays, change it manually.')}</div>`;
 
   return `
     ${pageHead(`${tr('Поръчка', 'Order')} №${o.number}`, `${statusBadge(o.status)} <span class="muted">· ${tr('създадена', 'created')} ${esc(fmtDateTime(o.createdAt))} (${esc(timeAgo(o.createdAt))})${o.createdBy ? ` · ${tr('въведена от', 'entered by')} ${esc(o.createdBy)}` : ''}</span>`, actions)}
@@ -2366,7 +2373,7 @@ function pageOrderDetail(id) {
         ${card(tr('Партньор', 'Partner'), `
           <div class="row mb-3"><div class="avatar">${esc(initials(p.name))}</div><div class="grow"><div class="cell-main">${esc(p.name)}</div><div class="cell-sub">${tr('ЕИК', 'UIC')} ${esc(p.eik)}</div></div></div>
           <dl class="dl"><dt>${tr('Ценова група', 'Price group')}</dt><dd>${esc(groupName(p.priceCategoryId))}</dd>
-          <dt>${tr('Ден за доставка', 'Delivery day')}</dt><dd>${esc(dayOfWeekName(p.deliveryDay))}</dd>
+          <dt>${tr('Ден за доставка', 'Delivery day')}</dt><dd>${esc(deliveryDayLabel(p))}</dd>
           <dt>${tr('Контакт', 'Contact')}</dt><dd>${esc(p.contact)}</dd><dt>${tr('Телефон', 'Phone')}</dt><dd>${esc(p.phone)}</dd><dt>${tr('Адрес', 'Address')}</dt><dd>${esc(p.address)}</dd></dl>`,
           { actions: btn('', { action: 'openPartner', data: { id: p.id }, icon: 'pencil', variant: 'ghost', size: 'sm', title: tr('Редактирай партньора', 'Edit partner') }) })}
         ${card(tr('Доставка', 'Delivery'), deliveryBody)}
@@ -2606,7 +2613,9 @@ MODALS.approve = () => {
         <div class="card pad"><div class="muted small">${tr('Общо с ДДС', 'Total incl. VAT')}</div><div class="strong num" style="font-size:18px">${money(t.gross)}</div></div>
         ${state.modules.documents ? `<div class="card pad"><div class="muted small">${tr('Стокова разписка', 'Delivery note')}</div><div class="strong num" style="font-size:18px">№${receiptNo(state.company.receiptNext)}</div></div>` : `<div class="card pad"><div class="muted small">${tr('Документи', 'Documents')}</div><div class="strong" style="font-size:14px">${tr('от Микроинвест', 'from Microinvest')}</div></div>`}
       </div>
-      ${field(tr('Дата на доставка', 'Delivery date'), `<input type="date" class="input" value="${esc(ui.f.date)}" data-bind="ui.f.date">`, tr(`Изчислена от деня за доставка на партньора (${dayOfWeekName(p.deliveryDay)}). При празници я променете.`, `Calculated from the partner's delivery day (${dayOfWeekName(p.deliveryDay)}). Change it around holidays.`))}
+      ${field(tr('Дата на доставка', 'Delivery date'), `<input type="date" class="input" value="${esc(ui.f.date)}" data-bind="ui.f.date">`, p.deliveryDay
+          ? tr(`Изчислена от деня за доставка на партньора (${dayOfWeekName(p.deliveryDay)}). При празници я променете.`, `Calculated from the partner's delivery day (${dayOfWeekName(p.deliveryDay)}). Change it around holidays.`)
+          : tr('Партньорът няма фиксиран ден за доставка: предложен е следващият работен ден. Променете я при нужда.', 'The partner has no fixed delivery day: the next working day is suggested. Change it if needed.'))}
       <label class="check"><input type="checkbox" ${ui.f.email ? 'checked' : ''} data-bind="ui.f.email"> ${state.modules.documents ? tr('Изпрати имейл до партньора: поръчката е потвърдена, със стоковата разписка и датата на доставка', 'Email the partner the delivery note and delivery date') : tr('Изпрати имейл до партньора: поръчката е потвърдена, с датата на доставка', 'Email the partner the confirmation and delivery date')} <span class="muted">(${esc(p.email)})</span></label>
       ${short.length ? `<div class="callout amber">${ic('alert', 16)}<div>${tr('Неналични в момента', 'Not available at the moment')}: ${short.map((l) => esc(variantName(l.variantId))).join(', ')}. ${tr('Коригирайте поръчката или одобрете въпреки това.', 'Correct the order or approve anyway.')}</div></div>` : ''}
       ${edited ? `<div class="callout amber">${ic('pencil', 16)}<div>${tr('Поръчката е коригирана. Партньорът ще види промените в имейла и в историята на поръчката.', 'The order was corrected. The partner will see the changes in the email and the order history.')}</div></div>` : ''}
@@ -2746,7 +2755,7 @@ function pagePartners(tab) {
           <td><div class="row"><div class="avatar">${esc(initials(p.name))}</div><div><div class="cell-main">${esc(p.name)}</div><div class="cell-sub">${esc(p.contact)} · ${esc(p.email)}</div></div></div></td>
           <td class="num">${esc(p.eik)}</td>
           <td>${badge(loc(cat?.name), 'green')}</td>
-          <td>${esc(dayOfWeekName(p.deliveryDay))}</td>
+          <td>${esc(deliveryDayLabel(p))}</td>
           <td class="right num">${s.count}</td>
           <td class="right num strong">${money(s.rev)}</td>
           <td>${s.last ? esc(timeAgo(s.last)) : '—'}</td>
@@ -2792,7 +2801,7 @@ function registrationCard(p) {
       ${p.message ? `<div class="callout">${ic('message', 16)}<div>„${L(p.message)}“</div></div>` : ''}
       <div class="grid g-2">
         ${field(tr('Ценова група', 'Price group'), `<select class="select" data-bind="ui.partners.reg.${p.id}.cat">${options(state.priceCategories, r.cat)}</select>`)}
-        ${field(tr('Ден за доставка', 'Delivery day'), `<select class="select" data-bind="ui.partners.reg.${p.id}.day">${dayOptions(r.day)}</select>`)}
+        ${field(tr('Ден за доставка', 'Delivery day'), `<select class="select" data-bind="ui.partners.reg.${p.id}.day"><option value="" ${r.day ? '' : 'selected'}>${tr('— Без фиксиран ден —', '— No fixed day —')}</option>${dayOptions(r.day)}</select>`)}
       </div>
     </div>
     <div class="card-foot row between">${btn(tr('Откажи', 'Decline'), { action: 'regReject', data: { id: p.id }, variant: 'danger', size: 'sm' })}${btn(tr('Одобри и изпрати покана', 'Approve and send invitation'), { action: 'regApprove', data: { id: p.id }, icon: 'check', variant: 'primary', size: 'sm' })}</div>
@@ -2803,7 +2812,7 @@ ACTIONS.regApprove = (d) => {
   const r = ui.partners.reg[p.id];
   p.status = 'active';
   p.priceCategoryId = r.cat;
-  p.deliveryDay = Number(r.day);
+  p.deliveryDay = Number(r.day) || null;
   state.notifications.forEach((n) => n.kind === 'registration' && n.text.bg.includes(p.name) && (n.read = true));
   audit(bi(`Одобри регистрацията на ${p.name} (${loc(byId(state.priceCategories, r.cat).name)})`, `Approved registration of ${p.name}`));
   commit();
@@ -2838,11 +2847,10 @@ function partnerForm() {
         'priceCategoryId',
         tr('Определя цените, които партньорът вижда.', 'Defines the prices the partner sees.'),
       )}
-      ${reqField(
+      ${field(
         tr('Ден за доставка', 'Delivery day'),
-        `<select class="select" data-bind="ui.f.deliveryDay" data-oninput="clearFieldErr" data-key="deliveryDay">${f.$new ? `<option value="" ${f.deliveryDay ? '' : 'selected'} disabled>${tr('— Изберете —', '— Choose —')}</option>` : ''}${dayOptions(f.deliveryDay)}</select>`,
-        'deliveryDay',
-        tr('От него се изчислява датата на доставка.', 'Used to calculate the delivery date.'),
+        `<select class="select" data-bind="ui.f.deliveryDay"><option value="" ${f.deliveryDay ? '' : 'selected'}>${tr('— Без фиксиран ден —', '— No fixed day —')}</option>${dayOptions(f.deliveryDay)}</select>`,
+        tr('По избор. Без него датата на доставка е следващият работен ден; при потвърждението може да се смени.', 'Optional. Without it the delivery date is the next working day; it can be changed at confirmation.'),
       )}
       ${ui.modal.type === 'partnerEdit' ? field(tr('Достъп до портала', 'Portal access'), switchEl(f.status !== 'blocked', 'data-bind="ui.f.active"', tr('Активен', 'Active'))) : ''}
     </div>
@@ -2861,7 +2869,6 @@ function partnerErrors(f) {
     e.email = tr('Вече има партньор с този имейл.', 'A partner with this email already exists.');
   if (!v('address')) e.address = tr('Въведете адрес за доставка.', 'Enter a delivery address.');
   if (!v('priceCategoryId')) e.priceCategoryId = tr('Изберете ценова група.', 'Choose a price group.');
-  if (!v('deliveryDay')) e.deliveryDay = tr('Изберете ден за доставка.', 'Choose a delivery day.');
   return e;
 }
 const PARTNER_FIELDS = ['name', 'eik', 'contact', 'email', 'phone', 'address', 'priceCategoryId', 'deliveryDay', 'status'];
@@ -2907,7 +2914,7 @@ ACTIONS.savePartner = () => {
   if (isNew) {
     const p = { id: uid('p'), status: 'active', lang: 'bg', createdAt: Date.now() };
     PARTNER_FIELDS.filter((k) => k !== 'status').forEach((k) => (p[k] = f[k]));
-    p.deliveryDay = Number(p.deliveryDay);
+    p.deliveryDay = Number(p.deliveryDay) || null;
     state.partners.push(p);
     audit(bi(`Създаде партньор ${p.name}`, `Created partner ${p.name}`));
     closeModal();
@@ -2918,7 +2925,7 @@ ACTIONS.savePartner = () => {
     const p = byId(state.partners, ui.modal.partnerId);
     const oldCat = p.priceCategoryId;
     PARTNER_FIELDS.filter((k) => k !== 'status').forEach((k) => (p[k] = f[k]));
-    p.deliveryDay = Number(p.deliveryDay);
+    p.deliveryDay = Number(p.deliveryDay) || null;
     p.status = f.active ? 'active' : 'blocked';
     audit(
       oldCat !== p.priceCategoryId
@@ -2974,7 +2981,7 @@ ACTIONS.importFile = async (d, el) => {
   const header = (rows[headerIdx] || []).map((c) => String(c).trim().toLowerCase());
   const col = {};
   IMPORT_COLS.forEach(([key, n]) => (col[key] = header.findIndex((h) => h === n.bg.toLowerCase() || h === n.en.toLowerCase())));
-  const missing = IMPORT_COLS.filter(([key]) => ['name', 'eik', 'email', 'address', 'group', 'day'].includes(key) && col[key] < 0).map(([, n]) => loc(n));
+  const missing = IMPORT_COLS.filter(([key]) => ['name', 'eik', 'email', 'address', 'group'].includes(key) && col[key] < 0).map(([, n]) => loc(n));
   if (missing.length) return toast(tr(`Липсват колони: ${missing.join(', ')}. Използвайте шаблона.`, `Missing columns: ${missing.join(', ')}. Use the template.`), 'warn');
   const groupByName = (v) => state.priceCategories.find((g) => [g.name.bg, g.name.en].some((n) => n.toLowerCase() === String(v).trim().toLowerCase()));
   const parsed = rows
@@ -2992,7 +2999,7 @@ ACTIONS.importFile = async (d, el) => {
       if (!/^\S+@\S+\.\S+$/.test(x.email)) errors.push(tr('невалиден имейл', 'invalid email'));
       if (!x.address) errors.push(tr('липсва адрес за доставка', 'missing delivery address'));
       if (!group) errors.push(tr(`непозната ценова група „${x.groupRaw}“`, `unknown price group “${x.groupRaw}”`));
-      if (!x.deliveryDay) errors.push(tr(`непознат ден „${x.dayRaw}“`, `unknown day “${x.dayRaw}”`));
+      if (x.dayRaw && !x.deliveryDay) errors.push(tr(`непознат ден „${x.dayRaw}“`, `unknown day “${x.dayRaw}”`));
       x.errors = errors;
       x.existing = state.partners.find((p) => p.email.toLowerCase() === x.email.toLowerCase());
       return x;
