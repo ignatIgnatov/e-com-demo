@@ -4,7 +4,7 @@
    packs with an approximate content, stock. Staff roles: Администратор (everything) and Мениджър (no product and
    price management). */
 
-const SCHEMA = 15;
+const SCHEMA = 16;
 
 function defaultSite() {
   return {
