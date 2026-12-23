@@ -663,3 +663,11 @@ a.plink:hover .ic { opacity: 1; }
 
 /* Prices that changed since a repeated order */
 .notice-list { margin: 6px 0 0; padding-left: 18px; display: grid; gap: 3px; }
+
+/* Choosing a partner for an order entered by staff */
+.pick-list { margin-top: 6px; border: 1px solid var(--border); border-radius: var(--radius-sm); max-height: 300px; overflow: auto; }
+.pick-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 12px; border: 0; border-bottom: 1px solid var(--border); background: var(--surface); text-align: left; cursor: pointer; font: inherit; color: inherit; }
+.pick-row:last-child { border-bottom: 0; }
+.pick-row:hover { background: var(--surface-2); }
+.pick-row .grow { display: flex; flex-direction: column; min-width: 0; }
+.picked { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); background: var(--surface-2); }

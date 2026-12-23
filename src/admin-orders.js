@@ -354,19 +354,54 @@ const fmtDateEn = (ts) => new Date(ts).toLocaleDateString('en-GB', { day: 'numer
 /* ---------- New order entered by the admin (Р29) ---------- */
 ACTIONS.openNewOrder = (d = {}) => {
   closeModal();
-  openModal('newOrder', {}, { partnerId: d.partner || state.partners.find((p) => p.status === 'active').id, note: '' });
+  openModal('newOrder', {}, { partnerId: d.partner || '', partnerQ: '', note: '' });
 };
+/** Partners that may order, filtered by name, EIK, email or contact person (empty search: all of them). */
+function partnerMatches(q) {
+  const t = q.trim().toLowerCase();
+  const digits = t.replace(/\s+/g, '');
+  return state.partners
+    .filter((p) => p.status === 'active')
+    .filter((p) => !t || `${p.name} ${p.contact} ${p.email}`.toLowerCase().includes(t) || (digits && p.eik.includes(digits)))
+    .sort((a, b) => a.name.localeCompare(b.name, 'bg'));
+}
 MODALS.newOrder = () => ({
   title: tr('Нова поръчка от името на партньор', 'New order on behalf of a partner'),
   sub: tr('Например поръчка, приета по телефона. След това я записвате като нова поръчка или я потвърждавате директно. Партньорът получава имейл и известие.', 'For example an order taken by phone. Then you save it as a new order or confirm it directly. The partner gets an email and a notification.'),
   body: `<div class="stack">
-    ${field(tr('Партньор', 'Partner'), `<select class="select" data-bind="ui.f.partnerId">${options(state.partners.filter((p) => p.status === 'active'), ui.f.partnerId, (p) => p.name)}</select>`)}
+    ${newOrderPartnerField()}
     ${field(tr('Бележка (по желание)', 'Note (optional)'), `<input class="input" value="${esc(ui.f.note)}" data-bind="ui.f.note" placeholder="${esc(tr('напр. по телефона, 9:40', 'e.g. by phone, 9:40'))}">`)}
   </div>`,
   foot: `${btn(tr('Отказ', 'Cancel'), { action: 'closeModal' })}${btn(tr('Създай и добави продукти', 'Create and add items'), { action: 'newOrderCreate', icon: 'arrowRight', variant: 'primary' })}`,
 });
+function newOrderPartnerField() {
+  const chosen = byId(state.partners, ui.f.partnerId);
+  if (chosen) {
+    return field(tr('Партньор', 'Partner'), `<div class="picked"><div class="grow"><div class="cell-main">${esc(chosen.name)}</div><div class="cell-sub">${tr('ЕИК', 'EIK')} ${esc(chosen.eik)} · ${esc(chosen.contact)} · ${esc(chosen.address)}</div></div>${btn(tr('Смени', 'Change'), { action: 'newOrderUnpick', size: 'sm', variant: 'ghost' })}</div>`);
+  }
+  const list = partnerMatches(ui.f.partnerQ || '');
+  const rows = list
+    .slice(0, 8)
+    .map((p) => `<button type="button" class="pick-row" data-action="newOrderPick" data-id="${p.id}"><span class="grow"><span class="cell-main">${esc(p.name)}</span><span class="cell-sub">${tr('ЕИК', 'EIK')} ${esc(p.eik)} · ${esc(p.contact)}</span></span>${ic('chevronRight', 14)}</button>`)
+    .join('');
+  return field(
+    tr('Партньор', 'Partner'),
+    `<div class="input-group">${ic('search', 16)}<input class="input" autofocus placeholder="${esc(tr('Търсене по име, ЕИК или имейл…', 'Search by name, EIK or email…'))}" value="${esc(ui.f.partnerQ || '')}" data-bind="ui.f.partnerQ" data-rerender data-fk="no-partner-q"></div>
+      <div class="pick-list">${rows || `<div class="muted small" style="padding:10px">${tr('Няма намерен партньор', 'No partner found')}</div>`}</div>`,
+    list.length > 8 ? tr(`Показани са 8 от ${list.length} — уточнете търсенето.`, `8 of ${list.length} shown — refine the search.`) : '',
+  );
+}
+ACTIONS.newOrderPick = (d) => {
+  ui.f.partnerId = d.id;
+  renderModal();
+};
+ACTIONS.newOrderUnpick = () => {
+  ui.f.partnerId = '';
+  renderModal();
+};
 ACTIONS.newOrderCreate = () => {
   const p = byId(state.partners, ui.f.partnerId);
+  if (!p) return toast(tr('Изберете партньор.', 'Choose a partner.'), 'warn');
   const now = Date.now();
   const admin = currentAdmin();
   const o = {
