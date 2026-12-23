@@ -1222,8 +1222,9 @@ function seedState() {
     // languages off: Bulgarian only (Р21, Р46). orderNotes: staff notes on an order, e.g. a product refused at delivery.
     // promotions on: the partner sees the old price struck through, the new price and the label „Промо“.
     // minQuantity off: no minimum quantity or step per pack — every pack from 1 piece; only the minimum order value.
-    // promoCarousel on: the promotions carousel on the partner's start page (another client may leave it off).
-    modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true, minQuantity: false, promoCarousel: true },
+    // promoCarousel on: the promotions carousel on the partner's start page (another client may leave it off);
+    // promoCarouselQuickOrder: the module's setting to show it above the quick order too.
+    modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true, minQuantity: false, promoCarousel: true, promoCarouselQuickOrder: true },
     vatRate: 20,
     company: {
       name: 'Мандра Демо ООД',
@@ -4958,7 +4959,12 @@ ACTIONS.siteAdd = (d) => {
   if (ui.modal) renderModal();
   render();
   if (d.product) delete ui.site.qty[d.product];
-  toast(tr(`В поръчката: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}. Изпратете я от „Бърза поръчка“.`, `In your order: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}. Send it from “Quick order”.`));
+  const onOrder = parseRoute().parts[1] === 'order';
+  toast(
+    onOrder
+      ? tr(`В поръчката: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; редът е в таблицата по-долу.`, `In your order: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; the row is in the table below.`)
+      : tr(`В поръчката: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; изпратете я от „Бърза поръчка“.`, `In your order: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; send it from “Quick order”.`),
+  );
 };
 
 /* ---------- Sign in / register / sign out ---------- */
@@ -5298,6 +5304,7 @@ function pageQuickOrder() {
       <div class="delivery-strip">${ic('truck', 16)}<span>${tr('Следваща доставка', 'Next delivery')}: <b>${esc(fmtDateLong(nextDelivery))}</b> · ${tr(`поръчки до ${state.notify.cutoff} ч. предния ден`, `order by ${state.notify.cutoff} the day before`)}</span></div>
       ${minOrder ? `<div class="delivery-strip">${ic('cart', 16)}<span>${tr('Минимална поръчка', 'Minimum order')}: <b>${money(minOrder)}</b> ${tr('с ДДС', 'incl. VAT')}</span></div>` : ''}
     </div>
+    ${state.modules.promoCarouselQuickOrder !== false ? promoCarousel(p) : ''}
     <div class="grid g-main-wide">
       <div class="stack">
         <div class="row wrap" style="gap:10px">

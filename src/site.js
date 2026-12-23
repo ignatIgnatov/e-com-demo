@@ -246,7 +246,12 @@ ACTIONS.siteAdd = (d) => {
   if (ui.modal) renderModal();
   render();
   if (d.product) delete ui.site.qty[d.product];
-  toast(tr(`В поръчката: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}. Изпратете я от „Бърза поръчка“.`, `In your order: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}. Send it from “Quick order”.`));
+  const onOrder = parseRoute().parts[1] === 'order';
+  toast(
+    onOrder
+      ? tr(`В поръчката: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; редът е в таблицата по-долу.`, `In your order: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; the row is in the table below.`)
+      : tr(`В поръчката: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; изпратете я от „Бърза поръчка“.`, `In your order: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; send it from “Quick order”.`),
+  );
 };
 
 /* ---------- Sign in / register / sign out ---------- */
