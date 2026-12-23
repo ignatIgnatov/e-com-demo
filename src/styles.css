@@ -547,6 +547,7 @@ a.kpi-link .card:hover { border-color: var(--border-strong); }
 .promo-arrow.prev { left: 0; }
 .promo-arrow.next { right: 0; }
 .promo-carousel.fits .promo-arrow { visibility: hidden; }
+.promo-carousel.fits .promo-card.clone { display: none; }
 @media (max-width: 640px) {
   .promo-carousel { padding: 0 40px; }
   .promo-arrow { width: 34px; height: 34px; }

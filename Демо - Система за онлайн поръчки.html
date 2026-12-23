@@ -560,6 +560,7 @@ a.kpi-link .card:hover { border-color: var(--border-strong); }
 .promo-arrow.prev { left: 0; }
 .promo-arrow.next { right: 0; }
 .promo-carousel.fits .promo-arrow { visibility: hidden; }
+.promo-carousel.fits .promo-card.clone { display: none; }
 @media (max-width: 640px) {
   .promo-carousel { padding: 0 40px; }
   .promo-arrow { width: 34px; height: 34px; }
@@ -4804,12 +4805,14 @@ ACTIONS.siteCat = (d) => {
 };
 
 /* ---------- Promotions carousel on the partner's start page ---------- */
-// Centred, with arrows on both sides; it moves one product every few seconds and starts over at the end.
+// Centred, with arrows on both sides; it moves one product every few seconds without end: after the last product
+// come the first ones again. The products are drawn twice, and the track jumps back by one set where both look the
+// same, so the jump is not seen.
 const PROMO_AUTO_MS = 4500;
 function promoCarousel(p) {
   const items = promoProducts(p);
   if (!items.length) return '';
-  const cards = items.map(({ pr, promo }) => promoCard(pr, promo, p)).join('');
+  const cards = items.map(({ pr, promo }) => promoCard(pr, promo, p)).join('') + items.map(({ pr, promo }) => promoCard(pr, promo, p, true)).join('');
   const arrow = (dir, icon, label) => `<button type="button" class="promo-arrow ${dir > 0 ? 'next' : 'prev'}" data-action="promoScroll" data-dir="${dir}" aria-label="${esc(label)}" title="${esc(label)}">${ic(icon, 20)}</button>`;
   return `<section class="promo-strip mb-5">
     <div class="promo-head"><h2>${tr('Промоции', 'Promotions')}</h2><div class="small muted">${tr('Вашите цени с ДДС, до края на промоцията.', 'Your prices incl. VAT, until the end of the promotion.')}</div></div>
@@ -4820,18 +4823,27 @@ function promoCarousel(p) {
     </div>
   </section>`;
 }
-/** One product forward or back; past the last it starts over, before the first it goes to the end. */
-function promoStep(track, dir) {
-  const card = track.querySelector('.promo-card');
+/** The width of one card with its gap, and of one whole set of products. */
+function promoGeometry(track) {
   const gap = parseFloat(getComputedStyle(track).columnGap) || 14;
-  const step = card ? card.getBoundingClientRect().width + gap : 260;
-  const max = track.scrollWidth - track.clientWidth;
-  if (max <= 1) return;
-  let to = track.scrollLeft + dir * step;
-  if (dir > 0 && track.scrollLeft >= max - 2) to = 0;
-  else if (dir < 0 && track.scrollLeft <= 2) to = max;
-  track.scrollTo({ left: to, behavior: 'smooth' });
+  const step = PROMO_CARD + gap;
+  return { step, set: track.querySelectorAll('.promo-card:not(.clone)').length * step };
 }
+/** Back into the first set: the second set looks the same, so the jump is not seen. */
+function promoWrap(track) {
+  const { set } = promoGeometry(track);
+  if (set && track.scrollLeft >= set - 1) track.scrollLeft -= set;
+}
+/** One product forward or back, without end in both directions. */
+function promoStep(track, dir) {
+  if (track.closest('.promo-carousel').classList.contains('fits')) return;
+  const { step, set } = promoGeometry(track);
+  promoWrap(track);
+  if (dir < 0 && track.scrollLeft < step - 1) track.scrollLeft += set;
+  track.scrollTo({ left: track.scrollLeft + dir * step, behavior: 'smooth' });
+}
+// A swipe or a trackpad scroll that ends in the second set goes back into the first one, too.
+document.addEventListener('scrollend', (e) => e.target.classList?.contains('promo-track') && promoWrap(e.target), true);
 ACTIONS.promoScroll = (d, el) => {
   ui.promoPauseUntil = Date.now() + 2 * PROMO_AUTO_MS; // a manual move pauses the automatic one for a while
   promoStep(el.closest('.promo-carousel').querySelector('.promo-track'), Number(d.dir));
@@ -4848,9 +4860,12 @@ function syncCarousels() {
     const cs = getComputedStyle(box);
     // The carousel is as wide as its cards (centred), so the room comes from the page around it.
     const room = box.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
-    const shown = Math.min(track.children.length, Math.max(1, Math.floor((room + gap) / (PROMO_CARD + gap))));
+    const count = track.querySelectorAll('.promo-card:not(.clone)').length;
+    const shown = Math.min(count, Math.max(1, Math.floor((room + gap) / (PROMO_CARD + gap))));
     track.style.maxWidth = `${shown * PROMO_CARD + (shown - 1) * gap}px`;
-    box.classList.toggle('fits', track.children.length <= shown);
+    // All fit: one set, centred, and nothing moves.
+    box.classList.toggle('fits', count <= shown);
+    if (count <= shown) track.scrollLeft = 0;
   });
 }
 window.addEventListener('resize', syncCarousels);
@@ -4864,7 +4879,7 @@ setInterval(() => {
   if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
   promoStep(track, 1);
 }, PROMO_AUTO_MS);
-function promoCard(pr, promo, p) {
+function promoCard(pr, promo, p, clone = false) {
   let v = byId(pr.variants, ui.site.sel[pr.id]);
   if (!v || !inStock(v)) v = pr.variants.find((x) => inStock(x)) || pr.variants[0];
   const price = computePrice(v.id, p.priceCategoryId, 0);
@@ -4875,7 +4890,7 @@ function promoCard(pr, promo, p) {
           .map((x) => `<option value="${x.id}" ${x.id === v.id ? 'selected' : ''} ${!inStock(x) ? 'disabled' : ''}>${esc(loc(x.name))}</option>`)
           .join('')}</select>`
       : `<div class="small strong">${L(v.name)}</div>`;
-  return `<div class="card promo-card">
+  return `<div class="card promo-card${clone ? ' clone' : ''}">
     <div class="promo-media"><button type="button" class="pimg-btn" data-action="zoomImage" data-id="${pr.id}" title="${esc(tr('По-голяма снимка', 'Bigger image'))}"><img src="${productImage(pr)}" alt="${esc(loc(pr.name))}"></button>${promoBadge(promo)}</div>
     <div class="promo-body">
       <a class="pname" href="${productHref(pr)}">${L(pr.name)}</a>
@@ -4886,7 +4901,7 @@ function promoCard(pr, promo, p) {
         <span class="small muted">${tr('Брой', 'Quantity')}</span>
         <div class="stepper sm">
           <button type="button" data-action="siteQty" data-id="${pr.id}" data-v="${v.id}" data-dir="-1" aria-label="−">${ic('minus', 13)}</button>
-          <input value="${esc(qtyText)}" inputmode="decimal" data-bind="ui.site.qty.${pr.id}" data-fk="pq-${pr.id}" aria-label="${esc(tr('Брой', 'Quantity'))}">
+          <input value="${esc(qtyText)}" inputmode="decimal" data-bind="ui.site.qty.${pr.id}" data-fk="${clone ? 'pq2' : 'pq'}-${pr.id}" aria-label="${esc(tr('Брой', 'Quantity'))}">
           <button type="button" data-action="siteQty" data-id="${pr.id}" data-v="${v.id}" data-dir="1" aria-label="+">${ic('plus', 13)}</button>
         </div>
       </div>
