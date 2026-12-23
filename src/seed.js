@@ -52,7 +52,7 @@ function seedState() {
     // promotions on: the partner sees the old price struck through, the new price and the label „Промо“.
     // minQuantity off: no minimum quantity or step per pack — every pack from 1 piece; only the minimum order value.
     // promoCarousel on: the promotions carousel on the partner's start page (another client may leave it off);
-    // promoCarouselQuickOrder: the module's setting to show it above the quick order too.
+    // promoCarouselQuickOrder: the module's setting „section_promotions.show_on_quick_order“ (above the quick order too).
     modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true, minQuantity: false, promoCarousel: true, promoCarouselQuickOrder: true },
     vatRate: 20,
     company: {

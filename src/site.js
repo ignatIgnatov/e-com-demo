@@ -285,6 +285,11 @@ ACTIONS.siteAdd = (d) => {
   render();
   if (d.product) delete ui.site.qty[d.product];
   const onOrder = parseRoute().parts[1] === 'order';
+  // Above the quick order: the row must be in view, so a search or a category that hides it is cleared.
+  if (onOrder && (ui.qo.q || ui.qo.cat !== 'all')) {
+    ui.qo.q = '';
+    ui.qo.cat = 'all';
+  }
   toast(
     onOrder
       ? tr(`В поръчката: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; редът е в таблицата по-долу.`, `In your order: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; the row is in the table below.`)

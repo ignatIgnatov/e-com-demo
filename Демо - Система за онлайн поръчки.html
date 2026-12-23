@@ -1247,7 +1247,7 @@ function seedState() {
     // promotions on: the partner sees the old price struck through, the new price and the label „Промо“.
     // minQuantity off: no minimum quantity or step per pack — every pack from 1 piece; only the minimum order value.
     // promoCarousel on: the promotions carousel on the partner's start page (another client may leave it off);
-    // promoCarouselQuickOrder: the module's setting to show it above the quick order too.
+    // promoCarouselQuickOrder: the module's setting „section_promotions.show_on_quick_order“ (above the quick order too).
     modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true, minQuantity: false, promoCarousel: true, promoCarouselQuickOrder: true },
     vatRate: 20,
     company: {
@@ -5058,6 +5058,11 @@ ACTIONS.siteAdd = (d) => {
   render();
   if (d.product) delete ui.site.qty[d.product];
   const onOrder = parseRoute().parts[1] === 'order';
+  // Above the quick order: the row must be in view, so a search or a category that hides it is cleared.
+  if (onOrder && (ui.qo.q || ui.qo.cat !== 'all')) {
+    ui.qo.q = '';
+    ui.qo.cat = 'all';
+  }
   toast(
     onOrder
       ? tr(`В поръчката: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; редът е в таблицата по-долу.`, `In your order: ${loc(product.name)} ${loc(variant.name)} — ${qtyWithContent(variant.id, q)}; the row is in the table below.`)
