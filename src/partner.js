@@ -206,6 +206,7 @@ function pageQuickOrder() {
       <div class="delivery-strip">${ic('truck', 16)}<span>${tr('Следваща доставка', 'Next delivery')}: <b>${esc(fmtDateLong(nextDelivery))}</b> · ${tr(`поръчки до ${state.notify.cutoff} ч. предния ден`, `order by ${state.notify.cutoff} the day before`)}</span></div>
       ${minOrder ? `<div class="delivery-strip">${ic('cart', 16)}<span>${tr('Минимална поръчка', 'Minimum order')}: <b>${money(minOrder)}</b> ${tr('с ДДС', 'incl. VAT')}</span></div>` : ''}
     </div>
+    ${repeatNoticeBox()}
     ${state.modules.promoCarouselQuickOrder !== false ? promoCarousel(p, { compact: true }) : ''}
     <div class="grid g-main-wide">
       <div class="stack">
@@ -337,6 +338,9 @@ ACTIONS.repeatOrder = (dd) => {
     if (!inStock(variant)) return skipped.push(`${loc(product.name)} ${loc(variant.name)}`);
     d.lines[l.variantId] = roundQty((add ? d.lines[l.variantId] || 0 : 0) + l.qty);
   });
+  // The new order always has today's prices; the partner sees what changed since the old order (a promotion that
+  // ended, one that started, another price).
+  ui.repeatNotice = { number: o.number, items: repeatPriceChanges(o, p, d) };
   if (ui.modal) closeModal();
   d.savedAt = Date.now();
   ui.qo.raw = {};
@@ -346,6 +350,39 @@ ACTIONS.repeatOrder = (dd) => {
   else render();
   toast(add ? tr(`Продуктите от поръчка №${o.number} са добавени към черновата. Проверете количествата.`, `Items from order #${o.number} were added to the draft. Check the quantities.`) : tr(`Продуктите от поръчка №${o.number} са заредени. Проверете количествата и изпратете.`, `Items from order #${o.number} loaded. Check the quantities and send.`));
   if (skipped.length) setTimeout(() => toast(tr(`Неналични в момента и пропуснати: ${skipped.join(', ')}.`, `Not available and skipped: ${skipped.join(', ')}.`), 'warn'), 400);
+};
+
+/** Lines of an old order whose price today differs from the price in that order, with the reason. */
+function repeatPriceChanges(o, p, d) {
+  const seen = new Set();
+  return o.lines
+    .filter((l) => d.lines[l.variantId] > 0 && !seen.has(l.variantId) && seen.add(l.variantId))
+    .map((l) => {
+      const { product, variant } = variantInfo(l.variantId);
+      const then = computePrice(l.variantId, p.priceCategoryId, 0, o.createdAt);
+      const now = computePrice(l.variantId, p.priceCategoryId, 0);
+      const was = withVat(l.unit);
+      const is = withVat(now.unit);
+      if (was === is) return null;
+      const kind = then.promo && !now.promo ? 'ended' : now.promo && !then.promo ? 'started' : 'changed';
+      return { name: `${loc(product.name)}${product.variants.length > 1 ? ` ${loc(variant.name)}` : ''}`, unit: unitAbbr(variant.unitId), was, is, kind, promo: now.promo || then.promo };
+    })
+    .filter(Boolean);
+}
+function repeatNoticeBox() {
+  const n = ui.repeatNotice;
+  if (!n || !n.items.length) return '';
+  const line = (x) => {
+    const pr = `<b>${money(x.is)}</b> / ${esc(x.unit)} (${tr('беше', 'was')} ${money(x.was)})`;
+    if (x.kind === 'ended') return tr(`Промоцията за „${esc(x.name)}“ е изтекла — в новата поръчка е с актуалната цена ${pr}.`, `The promotion for “${esc(x.name)}” has ended — the new order has today's price ${pr}.`);
+    if (x.kind === 'started') return tr(`„${esc(x.name)}“ сега е на промоция −${num(x.promo.percent, 2)}% — ${pr}.`, `“${esc(x.name)}” is now on promotion −${num(x.promo.percent, 2)}% — ${pr}.`);
+    return tr(`Цената на „${esc(x.name)}“ е променена — ${pr}.`, `The price of “${esc(x.name)}” has changed — ${pr}.`);
+  };
+  return `<div class="callout amber mb-3">${ic('info', 16)}<div class="grow"><div class="strong">${tr(`Цените са актуалните, не тези от поръчка №${n.number}:`, `Prices are today's, not those of order #${n.number}:`)}</div><ul class="notice-list">${n.items.map((x) => `<li>${line(x)}</li>`).join('')}</ul></div>${btn(tr('Разбрах', 'Got it'), { action: 'repeatNoticeClose', size: 'sm', variant: 'ghost' })}</div>`;
+}
+ACTIONS.repeatNoticeClose = () => {
+  ui.repeatNotice = null;
+  render();
 };
 
 /** Choose which past order to repeat (the partner's last orders with their contents). */
@@ -422,6 +459,7 @@ ACTIONS.qoSubmit = () => {
   notifyAdmin('order', bi(`Нова поръчка №${o.number} от ${p.name}${notesText.bg}`, `New order #${o.number} from ${p.name}${notesText.en}`), `#/admin/orders/${o.id}`);
   notifyPartner(p.id, bi(`Поръчка №${o.number} е получена — статус „Нова поръчка“`, `Order #${o.number} received — status “New order”`), o.id);
   state.drafts[p.id] = { lines: {}, note: '', savedAt: null, itemNotes: {} };
+  ui.repeatNotice = null;
   ui.qo.raw = {};
   ui.pOrders.open = { [o.id]: true };
   ui.pOrders.hl = o.id;

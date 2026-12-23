@@ -4,7 +4,7 @@
    packs with an approximate content, stock. Staff roles: Администратор (everything) and Мениджър (no product and
    price management). */
 
-const SCHEMA = 16;
+const SCHEMA = 18;
 
 function defaultSite() {
   return {
@@ -213,6 +213,7 @@ function seedState() {
     promo('pr-7', bi('Извара за празниците', 'Curd for the holidays'), 'p-9', 10, -4, 8),
     promo('pr-8', bi('Прясно мляко', 'Fresh milk'), 'p-10', 7, -1, 13),
     promo('pr-5', bi('Овче сирене', "Sheep's cheese"), 'p-2', 10, 5, 19), // upcoming: not shown to partners yet
+    promo('pr-9', bi('Кисело мляко 2%', 'Yogurt 2%'), 'p-7', 12, -21, -1), // ended yesterday: a repeated order shows the change
   ];
 
   /* ---------- Partners (created by the admin, Р25; each site is its own profile, Р30) ---------- */
