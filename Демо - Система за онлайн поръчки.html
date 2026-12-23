@@ -382,6 +382,7 @@ a.kpi-link .card:hover { border-color: var(--border-strong); }
 .modal-head .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
 .modal-body { padding: 16px 20px 20px; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface-2); border-radius: 0 0 14px 14px; }
+#modal.still .modal-backdrop, #modal.still .modal { animation: none; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.99); } to { opacity: 1; transform: none; } }
 
@@ -2235,12 +2236,19 @@ function closeModal() {
   ui.f = {};
   renderModal();
 }
+// The dialog on screen: drawing it again (a choice, an error, typing) must not replay its opening animation.
+let _modalShown = null;
 function renderModal() {
   const root = document.getElementById('modal');
   if (!ui.modal || !MODALS[ui.modal.type]) {
     root.innerHTML = '';
+    _modalShown = null;
     return;
   }
+  const again = _modalShown === ui.modal;
+  const scrollTop = again ? root.querySelector('.modal-backdrop')?.scrollTop || 0 : 0;
+  root.classList.toggle('still', again);
+  _modalShown = ui.modal;
   const d = MODALS[ui.modal.type]();
   // In the partner portal, dialogs use the shop's theme colours.
   const scope = state.view === 'partner' ? `class="portal" style="${portalVars(state.theme)};min-height:0;background:none"` : '';
@@ -2249,6 +2257,7 @@ function renderModal() {
     <div class="modal-body">${d.body}</div>
     ${d.foot ? `<div class="modal-foot">${d.foot}</div>` : ''}
   </div></div></div>`;
+  if (scrollTop) root.querySelector('.modal-backdrop').scrollTop = scrollTop;
 }
 
 ACTIONS.closeModal = () => closeModal();

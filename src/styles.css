@@ -369,6 +369,7 @@ a.kpi-link .card:hover { border-color: var(--border-strong); }
 .modal-head .sub { color: var(--muted); font-size: 13px; margin-top: 3px; }
 .modal-body { padding: 16px 20px 20px; }
 .modal-foot { display: flex; justify-content: flex-end; gap: 8px; padding: 14px 20px; border-top: 1px solid var(--border); background: var(--surface-2); border-radius: 0 0 14px 14px; }
+#modal.still .modal-backdrop, #modal.still .modal { animation: none; }
 @keyframes fade { from { opacity: 0; } to { opacity: 1; } }
 @keyframes pop { from { opacity: 0; transform: translateY(6px) scale(0.99); } to { opacity: 1; transform: none; } }
 

@@ -248,12 +248,19 @@ function closeModal() {
   ui.f = {};
   renderModal();
 }
+// The dialog on screen: drawing it again (a choice, an error, typing) must not replay its opening animation.
+let _modalShown = null;
 function renderModal() {
   const root = document.getElementById('modal');
   if (!ui.modal || !MODALS[ui.modal.type]) {
     root.innerHTML = '';
+    _modalShown = null;
     return;
   }
+  const again = _modalShown === ui.modal;
+  const scrollTop = again ? root.querySelector('.modal-backdrop')?.scrollTop || 0 : 0;
+  root.classList.toggle('still', again);
+  _modalShown = ui.modal;
   const d = MODALS[ui.modal.type]();
   // In the partner portal, dialogs use the shop's theme colours.
   const scope = state.view === 'partner' ? `class="portal" style="${portalVars(state.theme)};min-height:0;background:none"` : '';
@@ -262,6 +269,7 @@ function renderModal() {
     <div class="modal-body">${d.body}</div>
     ${d.foot ? `<div class="modal-foot">${d.foot}</div>` : ''}
   </div></div></div>`;
+  if (scrollTop) root.querySelector('.modal-backdrop').scrollTop = scrollTop;
 }
 
 ACTIONS.closeModal = () => closeModal();
