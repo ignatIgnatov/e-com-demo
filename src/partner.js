@@ -340,7 +340,7 @@ ACTIONS.repeatOrder = (dd) => {
   });
   // The new order always has today's prices; the partner sees what changed since the old order (a promotion that
   // ended, one that started, another price).
-  ui.repeatNotice = { number: o.number, items: repeatPriceChanges(o, p, d) };
+  ui.repeatNotice = { number: o.number, items: repeatPriceChanges(o, p, new Set(Object.keys(d.lines).filter((v) => d.lines[v] > 0))) };
   if (ui.modal) closeModal();
   d.savedAt = Date.now();
   ui.qo.raw = {};
@@ -353,10 +353,11 @@ ACTIONS.repeatOrder = (dd) => {
 };
 
 /** Lines of an old order whose price today differs from the price in that order, with the reason. */
-function repeatPriceChanges(o, p, d) {
+/** Lines of an old order whose price today differs from the price in that order (only the loaded variants). */
+function repeatPriceChanges(o, p, loaded) {
   const seen = new Set();
   return o.lines
-    .filter((l) => d.lines[l.variantId] > 0 && !seen.has(l.variantId) && seen.add(l.variantId))
+    .filter((l) => loaded.has(l.variantId) && !seen.has(l.variantId) && seen.add(l.variantId))
     .map((l) => {
       const { product, variant } = variantInfo(l.variantId);
       const then = computePrice(l.variantId, p.priceCategoryId, 0, o.createdAt);
@@ -364,21 +365,26 @@ function repeatPriceChanges(o, p, d) {
       const was = withVat(l.unit);
       const is = withVat(now.unit);
       if (was === is) return null;
-      const kind = then.promo && !now.promo ? 'ended' : now.promo && !then.promo ? 'started' : 'changed';
+      // A manual price from a correction is always "another price" (Р67).
+      const kind = l.override ? 'changed' : then.promo && !now.promo ? 'ended' : now.promo && !then.promo ? 'started' : 'changed';
       return { name: `${loc(product.name)}${product.variants.length > 1 ? ` ${loc(variant.name)}` : ''}`, unit: unitAbbr(variant.unitId), was, is, kind, promo: now.promo || then.promo };
     })
     .filter(Boolean);
 }
 function repeatNoticeBox() {
-  const n = ui.repeatNotice;
-  if (!n || !n.items.length) return '';
+  return repeatNoticeHtml(ui.repeatNotice, 'repeatNoticeClose');
+}
+/** The notice above a repeated order: prices that changed, and (for staff) the lines that were not loaded. */
+function repeatNoticeHtml(n, closeAction) {
+  if (!n || (!n.items.length && !(n.skipped || []).length)) return '';
   const line = (x) => {
-    const pr = `<b>${money(x.is)}</b> / ${esc(x.unit)} (${tr('беше', 'was')} ${money(x.was)})`;
+    const pr = `<b>${money(x.is)}</b> / ${esc(x.unit)} ${tr('с ДДС', 'incl. VAT')} (${tr('беше', 'was')} ${money(x.was)})`;
     if (x.kind === 'ended') return tr(`Промоцията за „${esc(x.name)}“ е изтекла — в новата поръчка е с актуалната цена ${pr}.`, `The promotion for “${esc(x.name)}” has ended — the new order has today's price ${pr}.`);
     if (x.kind === 'started') return tr(`„${esc(x.name)}“ сега е на промоция −${num(x.promo.percent, 2)}% — ${pr}.`, `“${esc(x.name)}” is now on promotion −${num(x.promo.percent, 2)}% — ${pr}.`);
     return tr(`Цената на „${esc(x.name)}“ е променена — ${pr}.`, `The price of “${esc(x.name)}” has changed — ${pr}.`);
   };
-  return `<div class="callout amber mb-3">${ic('info', 16)}<div class="grow"><div class="strong">${tr(`Цените са актуалните, не тези от поръчка №${n.number}:`, `Prices are today's, not those of order #${n.number}:`)}</div><ul class="notice-list">${n.items.map((x) => `<li>${line(x)}</li>`).join('')}</ul></div>${btn(tr('Разбрах', 'Got it'), { action: 'repeatNoticeClose', size: 'sm', variant: 'ghost' })}</div>`;
+  const skipped = (n.skipped || []).map((x) => `<li>${tr(`„${esc(x)}“ не е заредена: в момента не се предлага или не е налична.`, `“${esc(x)}” was not loaded: not offered or not available at the moment.`)}</li>`);
+  return `<div class="callout amber mb-3">${ic('info', 16)}<div class="grow"><div class="strong">${tr(`Повторение на поръчка №${n.number} — цените са актуалните:`, `Repeat of order #${n.number} — prices are today's:`)}</div><ul class="notice-list">${[...n.items.map((x) => `<li>${line(x)}</li>`), ...skipped].join('')}</ul></div>${btn(tr('Разбрах', 'Got it'), { action: closeAction, size: 'sm', variant: 'ghost' })}</div>`;
 }
 ACTIONS.repeatNoticeClose = () => {
   ui.repeatNotice = null;

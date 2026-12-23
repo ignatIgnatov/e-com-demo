@@ -122,7 +122,7 @@ const canView = (sec) => permLevel(sec) !== 'none';
 const canEdit = (sec) => permLevel(sec) === 'edit';
 // Actions that change data, by section. With "view" only, the page is shown but these are refused.
 const WRITE_ACTIONS = {
-  orders: ['orderQty', 'orderPrice', 'orderRemoveLine', 'addLineProduct', 'addLineConfirm', 'orderAddLine', 'orderDelivery', 'openNewOrder', 'newOrderCreate', 'saveAsNew', 'openApprove', 'approveConfirm', 'openReject', 'rejectConfirm', 'markDelivered', 'openItemNoteNew', 'openItemNoteEdit', 'itemNoteSave', 'openOrderNoteNew', 'openOrderNoteEdit', 'orderNoteSave', 'orderNoteToggle'],
+  orders: ['orderQty', 'orderPrice', 'orderRemoveLine', 'addLineProduct', 'addLineConfirm', 'orderAddLine', 'orderDelivery', 'openNewOrder', 'newOrderCreate', 'staffRepeat', 'saveAsNew', 'openApprove', 'approveConfirm', 'openReject', 'rejectConfirm', 'markDelivered', 'openItemNoteNew', 'openItemNoteEdit', 'itemNoteSave', 'openOrderNoteNew', 'openOrderNoteEdit', 'orderNoteSave', 'orderNoteToggle'],
   partners: ['regApprove', 'regReject', 'openNewPartner', 'savePartner', 'openImport', 'importFile', 'importConfirm', 'userInvite', 'userAccess'],
   products: ['pdLabel', 'pdAddVariant', 'pdDelVariant', 'pdImg', 'pdUpload', 'pdSave', 'availToggle'],
   pricing: ['plSet', 'pgSet', 'pgMin', 'pgAdd', 'pgDel', 'qdTier', 'qdAddTier', 'qdDelTier', 'qdToggle', 'qdDel', 'qdAdd', 'promoNew', 'promoEdit', 'promoSave', 'promoToggle', 'promoDel'],

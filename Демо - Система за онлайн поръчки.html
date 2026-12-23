@@ -1930,7 +1930,7 @@ const canView = (sec) => permLevel(sec) !== 'none';
 const canEdit = (sec) => permLevel(sec) === 'edit';
 // Actions that change data, by section. With "view" only, the page is shown but these are refused.
 const WRITE_ACTIONS = {
-  orders: ['orderQty', 'orderPrice', 'orderRemoveLine', 'addLineProduct', 'addLineConfirm', 'orderAddLine', 'orderDelivery', 'openNewOrder', 'newOrderCreate', 'saveAsNew', 'openApprove', 'approveConfirm', 'openReject', 'rejectConfirm', 'markDelivered', 'openItemNoteNew', 'openItemNoteEdit', 'itemNoteSave', 'openOrderNoteNew', 'openOrderNoteEdit', 'orderNoteSave', 'orderNoteToggle'],
+  orders: ['orderQty', 'orderPrice', 'orderRemoveLine', 'addLineProduct', 'addLineConfirm', 'orderAddLine', 'orderDelivery', 'openNewOrder', 'newOrderCreate', 'staffRepeat', 'saveAsNew', 'openApprove', 'approveConfirm', 'openReject', 'rejectConfirm', 'markDelivered', 'openItemNoteNew', 'openItemNoteEdit', 'itemNoteSave', 'openOrderNoteNew', 'openOrderNoteEdit', 'orderNoteSave', 'orderNoteToggle'],
   partners: ['regApprove', 'regReject', 'openNewPartner', 'savePartner', 'openImport', 'importFile', 'importConfirm', 'userInvite', 'userAccess'],
   products: ['pdLabel', 'pdAddVariant', 'pdDelVariant', 'pdImg', 'pdUpload', 'pdSave', 'availToggle'],
   pricing: ['plSet', 'pgSet', 'pgMin', 'pgAdd', 'pgDel', 'qdTier', 'qdAddTier', 'qdDelTier', 'qdToggle', 'qdDel', 'qdAdd', 'promoNew', 'promoEdit', 'promoSave', 'promoToggle', 'promoDel'],
@@ -2532,12 +2532,14 @@ function pageOrderDetail(id) {
   // Р44: no delivery note for this client (module „Документи“ off) — Microinvest issues the sales documents.
   const receiptBtn = state.modules.documents && o.receiptNumber ? btn(tr('Стокова разписка', 'Delivery note'), { action: 'showReceipt', data: { id: o.id }, icon: 'file' }) : btn(tr('Печат', 'Print'), { action: 'printPage', icon: 'printer' });
   const fileBtns = `${btn(tr('Excel', 'Excel'), { action: 'orderXlsx', data: { id: o.id }, icon: 'download', title: tr('Изтегли поръчката в Excel', 'Download the order as Excel') })}${btn(tr('Сподели', 'Share'), { action: 'openShareFile', data: { kind: 'order-any', id: o.id }, icon: 'message', title: tr('Сподели стоковата разписка (PDF) или поръчката (Excel) с линк', 'Share the delivery note (PDF) or the order (Excel) with a link') })}`;
+  // Repeat as a new order entered by staff (Р69): the same items with today's prices.
+  const repeatBtn = o.status !== 'draft' && p.status === 'active' ? btn(tr('Повтори като нова поръчка', 'Repeat as a new order'), { action: 'staffRepeat', data: { id: o.id }, icon: 'repeat' }) : '';
   const actions = {
     draft: `${btn(tr('Запази като нова поръчка', 'Save as a new order'), { action: 'saveAsNew', data: { id: o.id }, icon: 'save', disabled: draftLocked })}${btn(tr('Потвърди поръчката', 'Confirm order'), { action: 'openApprove', data: { id: o.id }, icon: 'check', variant: 'primary', disabled: draftLocked })}`,
-    pending: btn(tr('Потвърди поръчката', 'Confirm order'), { action: 'openApprove', data: { id: o.id }, icon: 'check', variant: 'primary' }),
-    approved: `${fileBtns}${receiptBtn}${btn(tr('Маркирай като изпълнена', 'Mark as fulfilled'), { action: 'markDelivered', data: { id: o.id }, icon: 'truck', variant: 'primary' })}`,
-    delivered: `${fileBtns}${receiptBtn}`,
-    rejected: '',
+    pending: `${repeatBtn}${btn(tr('Потвърди поръчката', 'Confirm order'), { action: 'openApprove', data: { id: o.id }, icon: 'check', variant: 'primary' })}`,
+    approved: `${repeatBtn}${fileBtns}${receiptBtn}${btn(tr('Маркирай като изпълнена', 'Mark as fulfilled'), { action: 'markDelivered', data: { id: o.id }, icon: 'truck', variant: 'primary' })}`,
+    delivered: `${repeatBtn}${fileBtns}${receiptBtn}`,
+    rejected: repeatBtn,
   }[o.status];
 
   const callout = {
@@ -2562,6 +2564,7 @@ function pageOrderDetail(id) {
   return `
     ${pageHead(`${tr('Поръчка', 'Order')} №${o.number}`, `${statusBadge(o.status)} <span class="muted">· ${tr('създадена', 'created')} ${esc(fmtDateTime(o.createdAt))} (${esc(timeAgo(o.createdAt))})${o.createdBy ? ` · ${tr('въведена от', 'entered by')} ${esc(o.createdBy)}` : ''}</span>`, actions)}
     ${orderNotesAlert(o)}
+    ${o.status === 'draft' ? repeatNoticeHtml(o.repeat, 'staffRepeatNoticeClose', o.id) : ''}
     ${callout ? `<div class="callout mb-4">${ic('info', 16)}<div>${callout}</div></div>` : ''}
     ${gap > 0 ? `<div class="callout amber mb-4">${ic('alert', 16)}<div>${tr(`Минималната поръчка за ценовата група „${esc(groupName(p.priceCategoryId))}“ е ${money(minOrderOf(p))} с ДДС. Добавете още <b>${money(gap)}</b> — дотогава поръчката не може да се запази или потвърди.`, `The minimum order of the price group “${esc(groupName(p.priceCategoryId))}” is ${money(minOrderOf(p))} incl. VAT. Add <b>${money(gap)}</b> more — until then the order cannot be saved or confirmed.`)}</div></div>` : ''}
     <div class="grid g-main-wide">
@@ -2810,6 +2813,42 @@ ACTIONS.newOrderUnpick = () => {
   ui.f.partnerId = '';
   renderModal();
 };
+/* ---------- Repeat as a new order, entered by staff (Р69) ---------- */
+ACTIONS.staffRepeat = (d) => {
+  const old = byId(state.orders, d.id);
+  const p = byId(state.partners, old.partnerId);
+  const admin = currentAdmin();
+  const now = Date.now();
+  const lines = [];
+  const skipped = [];
+  for (const l of old.lines) {
+    const { product, variant } = variantInfo(l.variantId);
+    if (!product || !product.active || !inStock(variant)) {
+      if (product) skipped.push(`${loc(product.name)} ${loc(variant.name)}`);
+      continue;
+    }
+    const same = lines.find((x) => x.variantId === l.variantId);
+    if (same) same.qty = roundQty(same.qty + l.qty);
+    else lines.push({ variantId: l.variantId, qty: l.qty });
+  }
+  const o = makeOrder(state, p, now, lines, 'draft', {
+    createdBy: admin.name,
+    shareToken: Math.random().toString(36).slice(2, 8),
+    history: [{ at: now, who: admin.name, kind: 'created', text: bi(`Въведена от администратора като повторение на №${old.number}`, `Entered by the admin as a repeat of #${old.number}`) }],
+  });
+  o.repeat = { number: old.number, items: repeatPriceChanges(old, p, new Set(lines.map((l) => l.variantId))), skipped };
+  audit(bi(`Повтори поръчка №${old.number} като нова №${o.number} за ${p.name}`, `Repeated order #${old.number} as new #${o.number} for ${p.name}`));
+  saveState();
+  location.hash = `#/admin/orders/${o.id}`;
+  toast(tr(`Поръчка №${o.number} е създадена от №${old.number} с актуалните цени. Проверете я и я запазете или потвърдете.`, `Order #${o.number} was created from #${old.number} with today's prices. Check it, then save or confirm it.`));
+};
+ACTIONS.staffRepeatNoticeClose = (d, el) => {
+  const id = parseRoute().parts[2];
+  const o = byId(state.orders, id);
+  if (o) o.repeat = null;
+  commit();
+};
+
 ACTIONS.newOrderCreate = () => {
   const p = byId(state.partners, ui.f.partnerId);
   if (!p) return toast(tr('Изберете партньор.', 'Choose a partner.'), 'warn');
@@ -5559,7 +5598,7 @@ ACTIONS.repeatOrder = (dd) => {
   });
   // The new order always has today's prices; the partner sees what changed since the old order (a promotion that
   // ended, one that started, another price).
-  ui.repeatNotice = { number: o.number, items: repeatPriceChanges(o, p, d) };
+  ui.repeatNotice = { number: o.number, items: repeatPriceChanges(o, p, new Set(Object.keys(d.lines).filter((v) => d.lines[v] > 0))) };
   if (ui.modal) closeModal();
   d.savedAt = Date.now();
   ui.qo.raw = {};
@@ -5572,10 +5611,11 @@ ACTIONS.repeatOrder = (dd) => {
 };
 
 /** Lines of an old order whose price today differs from the price in that order, with the reason. */
-function repeatPriceChanges(o, p, d) {
+/** Lines of an old order whose price today differs from the price in that order (only the loaded variants). */
+function repeatPriceChanges(o, p, loaded) {
   const seen = new Set();
   return o.lines
-    .filter((l) => d.lines[l.variantId] > 0 && !seen.has(l.variantId) && seen.add(l.variantId))
+    .filter((l) => loaded.has(l.variantId) && !seen.has(l.variantId) && seen.add(l.variantId))
     .map((l) => {
       const { product, variant } = variantInfo(l.variantId);
       const then = computePrice(l.variantId, p.priceCategoryId, 0, o.createdAt);
@@ -5583,21 +5623,26 @@ function repeatPriceChanges(o, p, d) {
       const was = withVat(l.unit);
       const is = withVat(now.unit);
       if (was === is) return null;
-      const kind = then.promo && !now.promo ? 'ended' : now.promo && !then.promo ? 'started' : 'changed';
+      // A manual price from a correction is always "another price" (Р67).
+      const kind = l.override ? 'changed' : then.promo && !now.promo ? 'ended' : now.promo && !then.promo ? 'started' : 'changed';
       return { name: `${loc(product.name)}${product.variants.length > 1 ? ` ${loc(variant.name)}` : ''}`, unit: unitAbbr(variant.unitId), was, is, kind, promo: now.promo || then.promo };
     })
     .filter(Boolean);
 }
 function repeatNoticeBox() {
-  const n = ui.repeatNotice;
-  if (!n || !n.items.length) return '';
+  return repeatNoticeHtml(ui.repeatNotice, 'repeatNoticeClose');
+}
+/** The notice above a repeated order: prices that changed, and (for staff) the lines that were not loaded. */
+function repeatNoticeHtml(n, closeAction) {
+  if (!n || (!n.items.length && !(n.skipped || []).length)) return '';
   const line = (x) => {
-    const pr = `<b>${money(x.is)}</b> / ${esc(x.unit)} (${tr('беше', 'was')} ${money(x.was)})`;
+    const pr = `<b>${money(x.is)}</b> / ${esc(x.unit)} ${tr('с ДДС', 'incl. VAT')} (${tr('беше', 'was')} ${money(x.was)})`;
     if (x.kind === 'ended') return tr(`Промоцията за „${esc(x.name)}“ е изтекла — в новата поръчка е с актуалната цена ${pr}.`, `The promotion for “${esc(x.name)}” has ended — the new order has today's price ${pr}.`);
     if (x.kind === 'started') return tr(`„${esc(x.name)}“ сега е на промоция −${num(x.promo.percent, 2)}% — ${pr}.`, `“${esc(x.name)}” is now on promotion −${num(x.promo.percent, 2)}% — ${pr}.`);
     return tr(`Цената на „${esc(x.name)}“ е променена — ${pr}.`, `The price of “${esc(x.name)}” has changed — ${pr}.`);
   };
-  return `<div class="callout amber mb-3">${ic('info', 16)}<div class="grow"><div class="strong">${tr(`Цените са актуалните, не тези от поръчка №${n.number}:`, `Prices are today's, not those of order #${n.number}:`)}</div><ul class="notice-list">${n.items.map((x) => `<li>${line(x)}</li>`).join('')}</ul></div>${btn(tr('Разбрах', 'Got it'), { action: 'repeatNoticeClose', size: 'sm', variant: 'ghost' })}</div>`;
+  const skipped = (n.skipped || []).map((x) => `<li>${tr(`„${esc(x)}“ не е заредена: в момента не се предлага или не е налична.`, `“${esc(x)}” was not loaded: not offered or not available at the moment.`)}</li>`);
+  return `<div class="callout amber mb-3">${ic('info', 16)}<div class="grow"><div class="strong">${tr(`Повторение на поръчка №${n.number} — цените са актуалните:`, `Repeat of order #${n.number} — prices are today's:`)}</div><ul class="notice-list">${[...n.items.map((x) => `<li>${line(x)}</li>`), ...skipped].join('')}</ul></div>${btn(tr('Разбрах', 'Got it'), { action: closeAction, size: 'sm', variant: 'ghost' })}</div>`;
 }
 ACTIONS.repeatNoticeClose = () => {
   ui.repeatNotice = null;
