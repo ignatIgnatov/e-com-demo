@@ -1,8 +1,10 @@
 /* Demo data. Everything is fictional. Dates are relative to "today" so the demo always looks fresh.
    Follows the client's answers (Р20–Р31): price groups with an individual price per product, prices with VAT,
-   no promotions, accounts created by the admin, Bulgarian-only site, packs with an approximate content, stock. */
+   promotions with an old and a new price, a minimum order, accounts created by the admin, Bulgarian-only site,
+   packs with an approximate content, stock. Staff roles: Администратор (everything) and Мениджър (no product and
+   price management). */
 
-const SCHEMA = 13;
+const SCHEMA = 14;
 
 function defaultSite() {
   return {
@@ -27,7 +29,10 @@ const PERM_SECTIONS = [
   { id: 'pricing', name: bi('Цени', 'Prices') },
   { id: 'reports', name: bi('Справки', 'Reports') },
   { id: 'settings', name: bi('Настройки', 'Settings') },
+  { id: 'users', name: bi('Потребители и права', 'Users & permissions') },
 ];
+const ALL_EDIT = Object.fromEntries(PERM_SECTIONS.map((p) => [p.id, 'edit']));
+const MIN_ORDER = 7000; // 70,00 € with VAT, the default minimum order of every price group
 
 // Price list factor per price group, used only to generate believable demo prices.
 const GROUP_FACTORS = { 'pc-retail': 0.95, 'pc-horeca': 0.92, 'pc-wholesale': 0.88 };
@@ -44,7 +49,8 @@ function seedState() {
     site: defaultSite(),
     // Enabled by us per installation (A15). documents: no delivery note — Microinvest issues the sales documents (Р44).
     // languages off: Bulgarian only (Р21, Р46). orderNotes: staff notes on an order, e.g. a product refused at delivery.
-    modules: { promotions: false, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true },
+    // promotions on: the partner sees the old price struck through, the new price and the label „Промо“.
+    modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true },
     vatRate: 20,
     company: {
       name: 'Мандра Демо ООД',
@@ -84,32 +90,37 @@ function seedState() {
     products: [],
     // Price groups (Р22). The price of each product for each group lives in priceList.
     priceCategories: [
-      { id: 'pc-retail', name: bi('Магазини', 'Shops') },
-      { id: 'pc-horeca', name: bi('Ресторанти и хотели', 'Restaurants & hotels') },
-      { id: 'pc-wholesale', name: bi('Търговци на едро', 'Wholesalers') },
+      { id: 'pc-retail', name: bi('Магазини', 'Shops'), minOrder: MIN_ORDER },
+      { id: 'pc-horeca', name: bi('Ресторанти и хотели', 'Restaurants & hotels'), minOrder: MIN_ORDER },
+      { id: 'pc-wholesale', name: bi('Търговци на едро', 'Wholesalers'), minOrder: MIN_ORDER },
     ],
     priceList: {}, // { [variantId]: { [groupId]: cents excl. VAT } }
     pricing: { combine: 'best' },
-    promotions: [], // Р24: no promotions (module off)
+    promotions: [], // seeded below: a discount for a period on the price of the partner's group
     // Quantity discounts by the total content of a product in the order, e.g. kg of all its packs (A22).
     qtyDiscounts: [], // owner, 16.12.2026: no quantity discounts for this client (module off)
     partners: [],
+    // The first administrator is created by us when the system is installed and cannot be changed from the panel.
     staff: [
-      { id: 's1', name: 'Мария Петрова', email: 'maria@mandra-demo.bg', roleId: 'r-owner', twoFa: true, lastLogin: now - 6 * 60000 },
-      { id: 's2', name: 'Георги Иванов', email: 'georgi@mandra-demo.bg', roleId: 'r-orders', twoFa: true, lastLogin: now - 2 * HOUR },
-      { id: 's3', name: 'Елена Стоянова', email: 'elena@mandra-demo.bg', roleId: 'r-warehouse', twoFa: false, lastLogin: now - 26 * HOUR },
+      { id: 's1', name: 'Мария Петрова', email: 'maria@mandra-demo.bg', roleId: 'r-admin', owner: true, active: true, twoFa: true, lastLogin: now - 6 * 60000 },
+      { id: 's4', name: 'Стефан Колев', email: 'stefan@mandra-demo.bg', roleId: 'r-admin', active: true, twoFa: true, lastLogin: now - 5 * HOUR },
+      { id: 's2', name: 'Георги Иванов', email: 'georgi@mandra-demo.bg', roleId: 'r-manager', active: true, twoFa: true, lastLogin: now - 2 * HOUR },
+      { id: 's5', name: 'Ива Маринова', email: 'iva@mandra-demo.bg', roleId: 'r-manager', active: true, twoFa: false, lastLogin: now - 28 * HOUR },
+      { id: 's3', name: 'Елена Стоянова', email: 'elena@mandra-demo.bg', roleId: 'r-warehouse', active: true, twoFa: false, lastLogin: now - 26 * HOUR },
     ],
+    // Roles are the client's data. Администратор is built in: every right, also the rights of modules enabled later.
+    // Мениджър is a ready role the admin can change: everything except managing products, prices, users and rights.
     roles: [
-      { id: 'r-owner', name: bi('Собственик', 'Owner'), locked: true, perms: Object.fromEntries(PERM_SECTIONS.map((p) => [p.id, 'edit'])) },
+      { id: 'r-admin', name: bi('Администратор', 'Administrator'), locked: true, perms: { ...ALL_EDIT } },
       {
-        id: 'r-orders',
-        name: bi('Оператор поръчки', 'Order operator'),
-        perms: { dashboard: 'view', orders: 'edit', partners: 'edit', products: 'view', pricing: 'view', reports: 'view', settings: 'none' },
+        id: 'r-manager',
+        name: bi('Мениджър', 'Manager'),
+        perms: { dashboard: 'edit', orders: 'edit', partners: 'edit', products: 'view', pricing: 'view', reports: 'edit', settings: 'edit', users: 'none' },
       },
       {
         id: 'r-warehouse',
         name: bi('Склад', 'Warehouse'),
-        perms: { dashboard: 'view', orders: 'view', partners: 'none', products: 'edit', pricing: 'none', reports: 'none', settings: 'none' },
+        perms: { dashboard: 'view', orders: 'view', partners: 'none', products: 'edit', pricing: 'none', reports: 'none', settings: 'none', users: 'none' },
       },
     ],
     orders: [],
@@ -186,6 +197,21 @@ function seedState() {
     }
   }
 
+  /* ---------- Promotions: a discount for a period on the price of the partner's group ---------- */
+  const promo = (id, name, targetId, percent, fromDays, toDays) => ({
+    id, name, active: true, scope: 'product', targetId, priceCategoryIds: [], percent, from: addDays(today, fromDays), to: addDays(today, toDays),
+  });
+  s.promotions = [
+    promo('pr-1', bi('Празнична промоция', 'Holiday promotion'), 'p-3', 10, -3, 12),
+    promo('pr-2', bi('Седмица на киселото мляко', 'Yogurt week'), 'p-6', 15, -1, 6),
+    promo('pr-3', bi('Масло на промоция', 'Butter on promotion'), 'p-8', 12, -5, 9),
+    promo('pr-4', bi('Пушен кашкавал', 'Smoked kashkaval'), 'p-5', 8, 0, 20),
+    promo('pr-6', bi('Краве сирене', "Cow's cheese"), 'p-1', 6, -2, 10),
+    promo('pr-7', bi('Извара за празниците', 'Curd for the holidays'), 'p-9', 10, -4, 8),
+    promo('pr-8', bi('Прясно мляко', 'Fresh milk'), 'p-10', 7, -1, 13),
+    promo('pr-5', bi('Овче сирене', "Sheep's cheese"), 'p-2', 10, 5, 19), // upcoming: not shown to partners yet
+  ];
+
   /* ---------- Partners (created by the admin, Р25; each site is its own profile, Р30) ---------- */
   const partner = (id, name, eik, contact, phone, email, address, priceCategoryId, deliveryDay, extra = {}) => ({
     id, name, eik, contact, phone, email, address, priceCategoryId, deliveryDay, status: 'active', lang: 'bg', createdAt: addDays(today, -200), ...extra,
@@ -200,6 +226,12 @@ function seedState() {
     partner('p7', 'Супермаркет „Родина“ ЕООД — обект Кърджали', '206120448', 'Христо Янев', '+359 88 964 2251', 'kardzhali@rodina-demo.bg', 'гр. Кърджали, бул. „Беломорски“ 52', 'pc-wholesale', 1),
     partner('p7b', 'Супермаркет „Родина“ ЕООД — обект Момчилград', '206120448', 'Ваня Христова', '+359 88 964 2252', 'momchilgrad@rodina-demo.bg', 'гр. Момчилград, ул. „Тракия“ 4', 'pc-wholesale', 3),
   ];
+
+  // Sign-in accounts of the partners: when each last signed in (null: invited, has not signed in yet).
+  const lastSeen = { p1: 40, p2: 3 * 60, p3: 26 * 60, p4: 50 * 60, p5: 5 * 60, p6: 9 * 24 * 60, p7: 30, p7b: null };
+  s.partners.forEach((p) => {
+    p.lastLogin = lastSeen[p.id] == null ? null : now - lastSeen[p.id] * 60000;
+  });
 
   state = s; // the pricing helpers read the global state
   generateOrders(s, now);

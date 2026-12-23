@@ -1,5 +1,6 @@
 /* Partner portal: quick order (all products in one table, prices with VAT, live totals, autosaved draft, stock,
-   pack content) and order history. Product notes are internal (Р43): the partner does not see them. The partner cannot change or cancel a submitted order (Р28)
+   pack content, promotions, a minimum order; the product name opens its page in a new tab, the thumbnail a bigger
+   image) and order history. Product notes are internal (Р43): the partner does not see them. The partner cannot change or cancel a submitted order (Р28)
    and gets notifications by email and in the app (Р36). */
 
 const draftOf = (p) => (state.drafts[p.id] ||= { lines: {}, note: '', savedAt: null, itemNotes: {} });
@@ -113,7 +114,7 @@ function pageQuickOrder() {
         const ct = contentTotal(v, qty);
         const first = idx === 0;
         const productCell = first
-          ? `<td rowspan="${rows.length}"><div class="row">${thumb(pr)}<div class="grow"><div class="cell-main">${L(pr.name)}</div>${
+          ? `<td rowspan="${rows.length}"><div class="row">${zoomThumb(pr)}<div class="grow"><a class="cell-main plink" href="${productHref(pr)}" target="_blank" rel="noopener" title="${esc(tr('Детайли за продукта в нов раздел', 'Product details in a new tab'))}">${L(pr.name)}${ic('external', 12)}</a>${price.promo ? `<div class="mt-1">${promoBadge(price.promo)}</div>` : ''}${
               canAdd ? `<button type="button" class="link-btn small mt-2" data-action="qoAddPack" data-id="${pr.id}">${ic('plus', 13)} ${tr('друга разфасовка', 'another pack size')}</button>` : ''
             }</div></div></td>`
           : '';
@@ -124,7 +125,7 @@ function pageQuickOrder() {
         return `<tr class="${qty > 0 ? 'has-qty' : ''}">
           ${productCell}
           <td>${packCell}<div class="tiny muted mt-1">${esc(v.sku)} · ${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}</div>${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td>
-          <td class="right nowrap"><div class="strong num">${money(withVat(price.unit))} <span class="muted small" style="font-weight:400">/ ${esc(u)}</span></div>${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${price.tier ? `<div class="strike small num">${money(withVat(price.listUnit))}</div>` : ''}</td>
+          <td class="right nowrap"><div class="strong num">${money(withVat(price.unit))} <span class="muted small" style="font-weight:400">/ ${esc(u)}</span></div>${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${price.tier || price.promo ? `<div class="strike small num">${money(withVat(price.listUnit))}</div>` : ''}</td>
           <td>${
             out
               ? `<span class="muted small">${tr('Неналичен в момента', 'Not available at the moment')}</span>`
@@ -158,6 +159,8 @@ function pageQuickOrder() {
   const lines = quickOrderLines(p);
   const t = totals(lines);
   const weight = contentSummaryText(lines);
+  const minOrder = minOrderOf(p);
+  const gap = minOrderGap(p, t.gross);
   const hasInvalid = lines.some((l) => {
     const { variant } = variantInfo(l.variantId);
     return l.qty < variant.min || !inStock(variant) || (tracksStock(variant) && l.qty > variant.stock);
@@ -185,9 +188,10 @@ function pageQuickOrder() {
         <div class="line grand"><span>${tr('Общо с ДДС', 'Total incl. VAT')}</span><span class="num">${money(t.gross)}</span></div>
         <div class="line small"><span class="muted">${tr('в т.ч. ДДС', 'incl. VAT')} ${state.vatRate}%</span><span class="num muted">${money(t.vat)}</span></div>
       </div>
+      ${minOrderBox(minOrder, gap, t.gross)}
       <div class="delivery-strip">${ic('truck', 16)}<div><div class="small muted">${tr('Очаквана доставка', 'Expected delivery')}</div><div class="strong">${esc(fmtDateLong(nextDelivery))}</div></div></div>
       <textarea class="textarea" style="min-height:60px" placeholder="${esc(tr('Бележка към доставчика (по желание)', 'Note to the supplier (optional)'))}" data-oninput="qoNote">${esc(d.note)}</textarea>
-      <button type="button" class="btn btn-primary btn-lg btn-block" data-action="qoReview" ${!lines.length || hasInvalid ? 'disabled' : ''}>${ic('arrowRight', 18)}<span>${tr('Изпрати поръчката', 'Send order')}</span></button>
+      <button type="button" class="btn btn-primary btn-lg btn-block" data-action="qoReview" ${!lines.length || hasInvalid || gap > 0 ? 'disabled' : ''}>${ic('arrowRight', 18)}<span>${tr('Изпрати поръчката', 'Send order')}</span></button>
       <div class="row between">
         <div class="save-ind">${d.savedAt && lines.length ? `${ic('checkCircle', 13)} ${tr('Черновата е запазена автоматично', 'Draft saved automatically')} · ${esc(fmtTime(d.savedAt))}` : `${ic('save', 13)} ${tr('Черновата се запазва автоматично', 'The draft is saved automatically')}`}</div>
         ${lines.length ? `<button type="button" class="link-btn muted small" data-action="qoClear">${tr('Изчисти', 'Clear')}</button>` : ''}
@@ -201,6 +205,7 @@ function pageQuickOrder() {
     <div class="row wrap mb-3" style="gap:10px">
       <div class="delivery-strip">${ic('truck', 16)}<span>${tr('Следваща доставка', 'Next delivery')}: <b>${esc(fmtDateLong(nextDelivery))}</b> · ${tr(`поръчки до ${state.notify.cutoff} ч. предния ден`, `order by ${state.notify.cutoff} the day before`)}</span></div>
       <div class="delivery-strip">${ic('tag', 16)}<span>${tr('Вашите цени', 'Your prices')}: <b>${esc(groupName(p.priceCategoryId))}</b></span></div>
+      ${minOrder ? `<div class="delivery-strip">${ic('cart', 16)}<span>${tr('Минимална поръчка', 'Minimum order')}: <b>${money(minOrder)}</b> ${tr('с ДДС', 'incl. VAT')}</span></div>` : ''}
     </div>
     <div class="grid g-main-wide">
       <div class="stack">
@@ -216,6 +221,14 @@ function pageQuickOrder() {
       ${summary}
     </div>`;
   return portalShell(content, 'order');
+}
+
+/** The minimum order of the price group: how much is missing, with a progress bar (the send button waits for it). */
+function minOrderBox(minOrder, gap, gross) {
+  if (!minOrder) return '';
+  if (!gap) return `<div class="min-order ok">${ic('checkCircle', 15)}<span>${tr(`Минималната поръчка от ${money(minOrder)} е достигната.`, `The minimum order of ${money(minOrder)} is reached.`)}</span></div>`;
+  const pct = clamp((gross / minOrder) * 100, 2, 100);
+  return `<div class="min-order"><div class="row" style="gap:8px">${ic('alert', 15)}<span>${tr(`Минимална поръчка ${money(minOrder)} с ДДС — добавете още <b>${money(gap)}</b>.`, `Minimum order ${money(minOrder)} incl. VAT — add <b>${money(gap)}</b> more.`)}</span></div><div class="qd-progress"><div style="width:${pct.toFixed(0)}%"></div></div></div>`;
 }
 
 function setDraftQty(p, vid, q) {
@@ -364,7 +377,12 @@ MODALS.repeatPick = () => {
   };
 };
 
-ACTIONS.qoReview = () => openModal('qoConfirm');
+ACTIONS.qoReview = () => {
+  const p = currentPartner();
+  const gap = minOrderGap(p, totals(quickOrderLines(p)).gross);
+  if (gap > 0) return toast(tr(`Минималната поръчка е ${money(minOrderOf(p))} с ДДС. Добавете още ${money(gap)}.`, `The minimum order is ${money(minOrderOf(p))} incl. VAT. Add ${money(gap)} more.`), 'warn');
+  openModal('qoConfirm');
+};
 MODALS.qoConfirm = () => {
   const p = currentPartner();
   const lines = quickOrderLines(p);
@@ -391,7 +409,7 @@ ACTIONS.qoSubmit = () => {
   const p = currentPartner();
   const d = draftOf(p);
   const lines = quickOrderLines(p);
-  if (!lines.length) return closeModal();
+  if (!lines.length || minOrderGap(p, totals(lines).gross) > 0) return closeModal();
   const now = Date.now();
   const o = makeOrder(state, p, now, lines, 'pending');
   o.note = d.note.trim();

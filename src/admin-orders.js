@@ -88,7 +88,8 @@ function historyTimeline(items, { partnerView = false } = {}) {
 
 function priceChips(pr, l) {
   if (l.override) return badge(tr('Ръчна цена', 'Manual price'), 'amber');
-  return pr.tier ? badge(`${tr('Количество', 'Quantity')} −${num(pr.tier.percent, 2)}%`, 'green') : '';
+  const promo = pr.promo && pr.listUnit !== l.unit ? promoBadge(pr.promo) : '';
+  return `${promo}${pr.tier ? badge(`${tr('Количество', 'Quantity')} −${num(pr.tier.percent, 2)}%`, 'green') : ''}`;
 }
 
 function pageOrderDetail(id) {
@@ -98,6 +99,9 @@ function pageOrderDetail(id) {
   const editable = EDITABLE.has(o.status);
   const t = orderTotals(o);
   const weight = contentSummaryText(o.lines);
+  // An order entered by staff is saved or confirmed only once it reaches the minimum order of the price group.
+  const gap = o.status === 'draft' ? minOrderGap(p, t.gross) : 0;
+  const draftLocked = !o.lines.length || gap > 0;
 
   const lines = o.lines
     .map((l) => {
@@ -127,7 +131,7 @@ function pageOrderDetail(id) {
   const receiptBtn = state.modules.documents && o.receiptNumber ? btn(tr('Стокова разписка', 'Delivery note'), { action: 'showReceipt', data: { id: o.id }, icon: 'file' }) : btn(tr('Печат', 'Print'), { action: 'printPage', icon: 'printer' });
   const fileBtns = `${btn(tr('Excel', 'Excel'), { action: 'orderXlsx', data: { id: o.id }, icon: 'download', title: tr('Изтегли поръчката в Excel', 'Download the order as Excel') })}${btn(tr('Сподели', 'Share'), { action: 'openShareFile', data: { kind: 'order-any', id: o.id }, icon: 'message', title: tr('Сподели стоковата разписка (PDF) или поръчката (Excel) с линк', 'Share the delivery note (PDF) or the order (Excel) with a link') })}`;
   const actions = {
-    draft: `${btn(tr('Запази като нова поръчка', 'Save as a new order'), { action: 'saveAsNew', data: { id: o.id }, icon: 'save', disabled: !o.lines.length })}${btn(tr('Потвърди поръчката', 'Confirm order'), { action: 'openApprove', data: { id: o.id }, icon: 'check', variant: 'primary', disabled: !o.lines.length })}`,
+    draft: `${btn(tr('Запази като нова поръчка', 'Save as a new order'), { action: 'saveAsNew', data: { id: o.id }, icon: 'save', disabled: draftLocked })}${btn(tr('Потвърди поръчката', 'Confirm order'), { action: 'openApprove', data: { id: o.id }, icon: 'check', variant: 'primary', disabled: draftLocked })}`,
     pending: btn(tr('Потвърди поръчката', 'Confirm order'), { action: 'openApprove', data: { id: o.id }, icon: 'check', variant: 'primary' }),
     approved: `${fileBtns}${receiptBtn}${btn(tr('Маркирай като изпълнена', 'Mark as fulfilled'), { action: 'markDelivered', data: { id: o.id }, icon: 'truck', variant: 'primary' })}`,
     delivered: `${fileBtns}${receiptBtn}`,
@@ -157,6 +161,7 @@ function pageOrderDetail(id) {
     ${pageHead(`${tr('Поръчка', 'Order')} №${o.number}`, `${statusBadge(o.status)} <span class="muted">· ${tr('създадена', 'created')} ${esc(fmtDateTime(o.createdAt))} (${esc(timeAgo(o.createdAt))})${o.createdBy ? ` · ${tr('въведена от', 'entered by')} ${esc(o.createdBy)}` : ''}</span>`, actions)}
     ${orderNotesAlert(o)}
     ${callout ? `<div class="callout mb-4">${ic('info', 16)}<div>${callout}</div></div>` : ''}
+    ${gap > 0 ? `<div class="callout amber mb-4">${ic('alert', 16)}<div>${tr(`Минималната поръчка за ценовата група „${esc(groupName(p.priceCategoryId))}“ е ${money(minOrderOf(p))} с ДДС. Добавете още <b>${money(gap)}</b> — дотогава поръчката не може да се запази или потвърди.`, `The minimum order of the price group “${esc(groupName(p.priceCategoryId))}” is ${money(minOrderOf(p))} incl. VAT. Add <b>${money(gap)}</b> more — until then the order cannot be saved or confirmed.`)}</div></div>` : ''}
     <div class="grid g-main-wide">
       <div class="stack">
         <div class="card">
@@ -385,8 +390,16 @@ ACTIONS.newOrderCreate = () => {
 };
 
 /* An order entered by the admin becomes a "new order" (the partner gets an email) or is confirmed directly. */
+/** The minimum order of the price group also applies to an order entered by staff. */
+function belowMinOrder(o) {
+  const p = byId(state.partners, o.partnerId);
+  const gap = o.status === 'draft' ? minOrderGap(p, orderTotals(o).gross) : 0;
+  if (gap > 0) toast(tr(`Минималната поръчка е ${money(minOrderOf(p))} с ДДС. Добавете още ${money(gap)}.`, `The minimum order is ${money(minOrderOf(p))} incl. VAT. Add ${money(gap)} more.`), 'warn');
+  return gap > 0;
+}
 ACTIONS.saveAsNew = (d) => {
   const o = byId(state.orders, d.id);
+  if (belowMinOrder(o)) return;
   const p = byId(state.partners, o.partnerId);
   o.status = 'pending';
   logEdit(o, 'created', bi('Записана като нова поръчка', 'Saved as a new order'));
@@ -401,6 +414,7 @@ ACTIONS.saveAsNew = (d) => {
 /* ---------- Confirm (status „Потвърдена“) / fulfil (status „Изпълнена“) ---------- */
 ACTIONS.openApprove = (d) => {
   const o = byId(state.orders, d.id);
+  if (belowMinOrder(o)) return;
   openModal('approve', { orderId: o.id }, { date: isoDay(o.deliveryDate), email: state.notify.partnerOnApprove });
 };
 function stockProblems(o) {

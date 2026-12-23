@@ -1,17 +1,19 @@
-/* Admin: price list (an individual price per product for each price group, Р22), price groups,
-   quantity discounts by the product's total content (A22), price check. Promotions are a module that is
-   off for this client (Р24), so they are not shown. */
+/* Admin: price list (an individual price per product for each price group, Р22), price groups with their minimum
+   order, promotions (a % off the group's price for a period; module), quantity discounts by the product's total
+   content (A22, module off here), price check. */
 
 function pagePricing() {
   let t = ui.pricingTab === 'categories' ? 'list' : ui.pricingTab;
   if (t === 'quantity' && !state.modules.quantityDiscounts) t = 'list';
-  const body = { list: pricingList, groups: pricingGroups, quantity: pricingQuantity, calc: pricingCalc }[t]();
+  if (t === 'promos' && !state.modules.promotions) t = 'list';
+  const body = { list: pricingList, groups: pricingGroups, promos: pricingPromos, quantity: pricingQuantity, calc: pricingCalc }[t]();
   return `
     ${pageHead(tr('Цени', 'Prices'), tr('Всяка ценова група има собствена цена за всеки продукт. Партньорите виждат цените на своята група, с ДДС.', 'Each price group has its own price for every product. Partners see the prices of their group, with VAT.'))}
     ${tabs(
       [
         { id: 'list', label: tr('Ценова листа', 'Price list'), icon: 'file' },
         { id: 'groups', label: tr('Ценови групи', 'Price groups'), icon: 'users', count: state.priceCategories.length },
+        ...(state.modules.promotions ? [{ id: 'promos', label: tr('Промоции', 'Promotions'), icon: 'tag', count: state.promotions.filter((x) => promoStatus(x) === 'active').length }] : []),
         ...(state.modules.quantityDiscounts ? [{ id: 'quantity', label: tr('Отстъпки за количество', 'Quantity discounts'), icon: 'scale' }] : []),
         { id: 'calc', label: tr('Проверка на цена', 'Price check'), icon: 'calculator' },
       ],
@@ -94,6 +96,7 @@ function pricingGroups() {
             ? `<div class="stack-sm" style="max-width:320px"><div class="row"><span class="lang-tag">BG</span><input class="input sm" value="${esc(c.name.bg)}" data-onchange="pgSet" data-id="${c.id}" data-key="bg"></div><div class="row"><span class="lang-tag">EN</span><input class="input sm" value="${esc(c.name.en)}" data-onchange="pgSet" data-id="${c.id}" data-key="en"></div></div>`
             : `<input class="input sm" style="max-width:320px" value="${esc(c.name.bg)}" data-onchange="pgSet" data-id="${c.id}" data-key="bg">`
         }</td>
+        <td class="right"><div class="input-suffix" style="width:120px;margin-left:auto"><input class="input sm num-in" value="${c.minOrder ? esc(moneyInput(c.minOrder)) : ''}" placeholder="—" data-onchange="pgMin" data-id="${c.id}" aria-label="${esc(tr('Минимална поръчка с ДДС', 'Minimum order incl. VAT'))}"><span>€</span></div></td>
         <td class="right num">${n}</td>
         <td class="right">${btn('', { action: 'pgDel', data: { id: c.id }, icon: 'trash', variant: 'ghost', size: 'sm', disabled: n > 0, title: n > 0 ? tr('Има партньори в тази група', 'Partners use this group') : tr('Изтрий', 'Delete') })}</td>
       </tr>`;
@@ -101,11 +104,11 @@ function pricingGroups() {
     .join('');
   return card(
     tr('Ценови групи', 'Price groups'),
-    `<div class="table-wrap"><table class="table"><thead><tr><th>${tr('Име', 'Name')}</th><th class="right">${tr('Партньори', 'Partners')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`,
+    `<div class="table-wrap"><table class="table"><thead><tr><th>${tr('Име', 'Name')}</th><th class="right">${tr('Минимална поръчка с ДДС', 'Minimum order incl. VAT')}</th><th class="right">${tr('Партньори', 'Partners')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`,
     {
       flush: true,
       actions: btn(tr('Нова ценова група', 'New price group'), { action: 'pgAdd', icon: 'plus', size: 'sm' }),
-      sub: tr('Всеки партньор е в точно една ценова група. Цените на групата се попълват в „Ценова листа“.', 'Each partner is in exactly one price group. The group’s prices are set in “Price list”.'),
+      sub: tr('Всеки партньор е в точно една ценова група. Цените на групата се попълват в „Ценова листа“. Под минималната поръчка бутонът за изпращане е заключен — и за партньора, и за поръчка, въведена от служител. Празно поле — без минимум.', 'Each partner is in exactly one price group. The group’s prices are set in “Price list”. Below the minimum order the send button stays locked — for the partner and for an order entered by staff. Empty — no minimum.'),
     },
   );
 }
@@ -114,14 +117,123 @@ ACTIONS.pgSet = (d, el) => {
   commit();
   toast(tr('Запазено.', 'Saved.'));
 };
+ACTIONS.pgMin = (d, el) => {
+  const c = byId(state.priceCategories, d.id);
+  const raw = el.value.trim();
+  const v = raw ? parseMoney(raw) : 0;
+  if (raw && !(v > 0)) return render();
+  c.minOrder = v;
+  audit(bi(`Минимална поръчка за група „${c.name.bg}“: ${v ? `${moneyInput(v)} €` : 'без минимум'}`, `Minimum order of group “${c.name.en}”: ${v ? `${moneyInput(v)} €` : 'none'}`));
+  commit();
+  toast(tr('Минималната поръчка е запазена. Важи за следващите поръчки.', 'Minimum order saved. It applies to the next orders.'));
+};
 ACTIONS.pgAdd = () => {
-  state.priceCategories.push({ id: uid('pc'), name: bi('Нова ценова група', 'New price group') });
+  state.priceCategories.push({ id: uid('pc'), name: bi('Нова ценова група', 'New price group'), minOrder: 7000 });
   commit();
   toast(tr('Групата е създадена. Попълнете цените ѝ в „Ценова листа“.', 'Group created. Fill in its prices in “Price list”.'));
 };
 ACTIONS.pgDel = (d) => {
   state.priceCategories = state.priceCategories.filter((c) => c.id !== d.id);
   commit();
+};
+
+/* ---------- Promotions: a % off the group's price for a period ---------- */
+const PROMO_STATUS = {
+  active: () => badge(tr('Активна', 'Active'), 'green', true),
+  upcoming: () => badge(tr('Предстояща', 'Upcoming'), 'amber', true),
+  expired: () => badge(tr('Изтекла', 'Expired'), 'slate'),
+  off: () => badge(tr('Спряна', 'Stopped'), 'gray'),
+};
+function pricingPromos() {
+  const order = { active: 0, upcoming: 1, off: 2, expired: 3 };
+  const list = [...state.promotions].sort((a, b) => order[promoStatus(a)] - order[promoStatus(b)] || a.to - b.to);
+  const rows = list
+    .map((pm) => {
+      const target = pm.scope === 'product' ? byId(state.products, pm.targetId) : byId(state.categories, pm.targetId);
+      const groups = pm.priceCategoryIds.length ? pm.priceCategoryIds.map(groupName).join(', ') : tr('Всички ценови групи', 'All price groups');
+      return `<tr>
+        <td><div class="row">${pm.scope === 'product' && target ? thumb(target, 'sm') : `<div class="thumb sm center">${ic('layers', 14)}</div>`}<div><div class="cell-main">${L(pm.name)}</div><div class="cell-sub">${pm.scope === 'product' ? L(target?.name) : `${tr('Категория', 'Category')}: ${L(target?.name)}`}</div></div></div></td>
+        <td class="right num strong">−${esc(num(pm.percent, 2))}%</td>
+        <td class="nowrap">${esc(fmtDate(pm.from))} – ${esc(fmtDate(pm.to))}</td>
+        <td class="small">${esc(groups)}</td>
+        <td>${PROMO_STATUS[promoStatus(pm)]()}</td>
+        <td class="right nowrap"><div class="row" style="justify-content:flex-end">${switchEl(pm.active, `data-onchange="promoToggle" data-id="${pm.id}"`)}${btn('', { action: 'promoEdit', data: { id: pm.id }, icon: 'pencil', variant: 'ghost', size: 'sm', title: tr('Редактирай', 'Edit') })}${btn('', { action: 'promoDel', data: { id: pm.id }, icon: 'trash', variant: 'ghost', size: 'sm', title: tr('Изтрий', 'Delete') })}</div></td>
+      </tr>`;
+    })
+    .join('');
+  return `<div class="callout mb-4">${ic('info', 16)}<div>${tr('Промоцията е отстъпка в % от цената на ценовата група за определен период. Партньорите виждат старата цена задраскана, новата цена и етикет „Промо“ — в карусела на началната си страница, в бързата поръчка и на страницата на продукта. Изпратените поръчки пазят своите цени.', 'A promotion is a % off the price group’s price for a period. Partners see the old price struck through, the new price and the label “Promo” — in the carousel on their start page, in the quick order and on the product page. Submitted orders keep their prices.')}</div></div>
+    ${card(tr('Промоции', 'Promotions'), list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>${tr('Промоция', 'Promotion')}</th><th class="right">${tr('Отстъпка', 'Discount')}</th><th>${tr('Период', 'Period')}</th><th>${tr('Ценови групи', 'Price groups')}</th><th>${tr('Статус', 'Status')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState('tag', tr('Няма промоции', 'No promotions')), {
+      flush: true,
+      actions: btn(tr('Нова промоция', 'New promotion'), { action: 'promoNew', icon: 'plus', size: 'sm', variant: 'primary' }),
+    })}`;
+}
+ACTIONS.promoNew = () => {
+  const today = startOfDay(Date.now());
+  openModal('promo', {}, { id: null, name: '', scope: 'product', targetId: state.products[0].id, percent: '10', from: isoDay(today), to: isoDay(addDays(today, 14)), groups: {} });
+};
+ACTIONS.promoEdit = (d) => {
+  const pm = byId(state.promotions, d.id);
+  openModal('promo', {}, { id: pm.id, name: pm.name.bg, scope: pm.scope, targetId: pm.targetId, percent: num(pm.percent, 2), from: isoDay(pm.from), to: isoDay(pm.to), groups: Object.fromEntries(pm.priceCategoryIds.map((id) => [id, true])) });
+};
+MODALS.promo = () => {
+  const f = ui.f;
+  const targets = f.scope === 'product' ? state.products : state.categories;
+  if (!byId(targets, f.targetId)) f.targetId = targets[0].id;
+  return {
+    title: f.id ? tr('Промоция', 'Promotion') : tr('Нова промоция', 'New promotion'),
+    sub: tr('Отстъпка от цената на ценовата група за периода, включително последния ден.', 'A discount on the price group’s price for the period, the last day included.'),
+    size: 'md',
+    body: `<div class="stack">
+      ${reqField(tr('Име', 'Name'), `<input class="input" autofocus value="${esc(f.name)}" data-bind="ui.f.name" data-oninput="clearFieldErr" data-key="name" placeholder="${esc(tr('напр. Празнична промоция', 'e.g. Holiday promotion'))}">`, 'name')}
+      <div class="grid g-2">
+        ${field(tr('Промоцията е за', 'The promotion is for'), `<select class="select" data-bind="ui.f.scope" data-rerender><option value="product" ${f.scope === 'product' ? 'selected' : ''}>${esc(tr('Продукт', 'A product'))}</option><option value="category" ${f.scope === 'category' ? 'selected' : ''}>${esc(tr('Категория', 'A category'))}</option></select>`)}
+        ${field(f.scope === 'product' ? tr('Продукт', 'Product') : tr('Категория', 'Category'), `<select class="select" data-bind="ui.f.targetId">${options(targets, f.targetId)}</select>`)}
+      </div>
+      <div class="grid g-3">
+        ${reqField(tr('Отстъпка', 'Discount'), `<div class="input-suffix"><input class="input num-in" value="${esc(f.percent)}" data-bind="ui.f.percent" data-oninput="clearFieldErr" data-key="percent"><span>%</span></div>`, 'percent')}
+        ${reqField(tr('От', 'From'), `<input type="date" class="input" value="${esc(f.from)}" data-bind="ui.f.from">`, 'from')}
+        ${reqField(tr('До', 'Until'), `<input type="date" class="input" value="${esc(f.to)}" data-bind="ui.f.to">`, 'to')}
+      </div>
+      ${field(tr('Ценови групи', 'Price groups'), `<div class="row wrap">${state.priceCategories.map((g) => `<label class="check"><input type="checkbox" ${f.groups[g.id] ? 'checked' : ''} data-bind="ui.f.groups.${g.id}"> ${L(g.name)}</label>`).join('')}</div>`, tr('Без отметка — за всички ценови групи.', 'None ticked — for all price groups.'))}
+    </div>`,
+    foot: `${btn(tr('Отказ', 'Cancel'), { action: 'closeModal' })}${btn(tr('Запази', 'Save'), { action: 'promoSave', icon: 'check', variant: 'primary' })}`,
+  };
+};
+ACTIONS.promoSave = () => {
+  const f = ui.f;
+  const percent = parseQty(f.percent);
+  const from = parseIsoDay(f.from);
+  const to = parseIsoDay(f.to);
+  const err = {};
+  if (!String(f.name).trim()) err.name = tr('Въведете име.', 'Enter a name.');
+  if (!(percent > 0 && percent < 100)) err.percent = tr('Между 0 и 100 %.', 'Between 0 and 100 %.');
+  if (!from) err.from = tr('Изберете дата.', 'Choose a date.');
+  if (!to) err.to = tr('Изберете дата.', 'Choose a date.');
+  else if (from && to < from) err.to = tr('Не по-рано от началото.', 'Not before the start.');
+  if (Object.keys(err).length) {
+    ui.fErr = err;
+    return renderModal();
+  }
+  const data = { name: bi(String(f.name).trim(), String(f.name).trim()), scope: f.scope, targetId: f.targetId, percent, from, to, priceCategoryIds: state.priceCategories.filter((g) => f.groups[g.id]).map((g) => g.id) };
+  if (f.id) Object.assign(byId(state.promotions, f.id), data);
+  else state.promotions.unshift({ id: uid('pr'), active: true, ...data });
+  audit(bi(`${f.id ? 'Промени' : 'Създаде'} промоция „${data.name.bg}“ (−${num(percent, 2)}%)`, `${f.id ? 'Changed' : 'Created'} promotion “${data.name.en}” (−${num(percent, 2)}%)`));
+  closeModal();
+  commit();
+  toast(tr('Промоцията е запазена.', 'Promotion saved.'));
+};
+ACTIONS.promoToggle = (d, el) => {
+  const pm = byId(state.promotions, d.id);
+  pm.active = el.checked;
+  audit(bi(`${pm.active ? 'Пусна' : 'Спря'} промоция „${pm.name.bg}“`, `${pm.active ? 'Started' : 'Stopped'} promotion “${pm.name.en}”`));
+  commit();
+};
+ACTIONS.promoDel = (d) => {
+  const pm = byId(state.promotions, d.id);
+  state.promotions = state.promotions.filter((x) => x.id !== d.id);
+  audit(bi(`Изтри промоция „${pm.name.bg}“`, `Deleted promotion “${pm.name.en}”`));
+  commit();
+  toast(tr('Промоцията е изтрита. Изпратените поръчки пазят своите цени.', 'Promotion deleted. Submitted orders keep their prices.'));
 };
 
 /* ---------- Quantity discounts (by the product's total content) ---------- */
@@ -198,6 +310,11 @@ function pricingCalc() {
   const weight = perContent(variant);
   const step = (icon, title, sub, value, muted = false) =>
     `<div class="list-item"><div class="tl-dot ${muted ? 'slate' : ''}">${ic(icon, 13)}</div><div class="grow"><div class="cell-main ${muted ? 'muted' : ''}">${title}</div>${sub ? `<div class="cell-sub">${sub}</div>` : ''}</div><div class="num strong ${muted ? 'muted' : ''}">${value}</div></div>`;
+  const promoStep = state.modules.promotions
+    ? pr.promo
+      ? step('tag', `${tr('Промоция', 'Promotion')} „${esc(loc(pr.promo.name))}“ −${num(pr.promo.percent, 2)}%`, `${tr('до', 'until')} ${esc(fmtDate(pr.promo.to))}`, `${money(Math.round(pr.list * (1 - pr.promo.percent / 100)))} / ${esc(unitAbbr(pr.basisUnitId))}`)
+      : step('tag', tr('Промоция', 'Promotion'), tr('няма за тази група днес', 'none for this group today'), '—', true)
+    : '';
   const tierStep = state.modules.quantityDiscounts
     ? pr.tier
       ? step('scale', `${tr('Отстъпка за количество', 'Quantity discount')} −${num(pr.tier.percent, 2)}%`, '', money(pr.perBasis))
@@ -206,6 +323,7 @@ function pricingCalc() {
   return `<div class="grid g-main">
     ${card(tr('Как се образува цената', 'How the price is built'), `
       ${step('file', `${tr('Цена от ценовата листа', 'Price-list price')} — „${esc(groupName(c.catId))}“`, `${L(product.name)}${weight ? ` · ${tr('цена за кг', 'price per kg')}` : ''}`, `${money(pr.list)} / ${esc(unitAbbr(pr.basisUnitId))}`)}
+      ${promoStep}
       ${tierStep}
       ${weight ? step('scale', `${tr('Разфасовка', 'Pack size')} ${L(variant.name)}`, tr(`цената за брой = цената за кг × приблизителното тегло (${fmtContent(variant.content.qty, variant.content.unitId)})`, `price per piece = price per kg × approximate weight (${fmtContent(variant.content.qty, variant.content.unitId)})`), `${money(pr.unit)} / ${esc(u)}`) : ''}
       <div class="card-foot"><div class="totals">

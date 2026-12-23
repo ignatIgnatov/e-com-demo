@@ -7,7 +7,7 @@ function pageSiteHome() {
   if (!isLoggedIn()) return pageSignIn();
   const p = currentPartner();
   const f = ui.site;
-  const top = `<div class="p-banner"><div class="pi">${ic('userCheck', 18)}</div><div class="grow"><div class="strong">${tr(`Здравейте, ${p.contact.split(' ')[0]}!`, `Hello, ${p.contact.split(' ')[0]}!`)}</div><div class="small muted">${tr(`Виждате вашите цени — ценова група „${groupName(p.priceCategoryId)}“. Цените са с ДДС.`, `You see your own prices — price group “${groupName(p.priceCategoryId)}”. Prices include VAT.`)}</div></div>${btn(tr('Бърза поръчка', 'Quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}</div>`;
+  const top = `<div class="p-banner"><div class="pi">${ic('userCheck', 18)}</div><div class="grow"><div class="strong">${tr(`Здравейте, ${p.contact.split(' ')[0]}!`, `Hello, ${p.contact.split(' ')[0]}!`)}</div><div class="small muted">${tr(`Виждате вашите цени — ценова група „${groupName(p.priceCategoryId)}“. Цените са с ДДС.`, `You see your own prices — price group “${groupName(p.priceCategoryId)}”. Prices include VAT.`)}${minOrderOf(p) ? ` ${tr(`Минимална поръчка: ${money(minOrderOf(p))}.`, `Minimum order: ${money(minOrderOf(p))}.`)}` : ''}</div></div>${btn(tr('Бърза поръчка', 'Quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}</div>`;
 
   const q = f.q.trim().toLowerCase();
   const products = state.products.filter(
@@ -18,6 +18,7 @@ function pageSiteHome() {
     .join('');
 
   const content = `${top}
+    ${promoCarousel(p)}
     <div class="row between wrap mb-3" style="gap:10px">
       <h2 style="font-size:20px">${tr('Нашите продукти', 'Our products')}</h2>
       <div class="row wrap" style="gap:10px"><div class="input-group" style="width:240px">${ic('search', 16)}<input class="input" placeholder="${esc(tr('Търсене…', 'Search…'))}" value="${esc(f.q)}" data-bind="ui.site.q" data-rerender data-fk="site-q"></div><div class="row wrap">${chips}</div></div>
@@ -48,7 +49,7 @@ function packPicker(pr, p) {
         <button type="button" data-action="siteQty" data-id="${pr.id}" data-v="${v.id}" data-dir="1" aria-label="+">${ic('plus', 14)}</button>
       </div></div>
     </div>
-    <div class="row between mt-2"><div><div class="strong num">${money(withVat(price.unit))} <span class="muted small" style="font-weight:400">/ ${esc(unitAbbr(v.unitId))}</span></div><div class="tiny muted">${tr('с ДДС', 'incl. VAT')}${basisNote(price, true) ? ` · ${esc(basisNote(price, true))}` : ''}</div>${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</div>
+    <div class="row between mt-2"><div>${priceWithPromo(price, v)}<div class="tiny muted">${tr('с ДДС', 'incl. VAT')}${basisNote(price, true) ? ` · ${esc(basisNote(price, true))}` : ''}</div>${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</div>
       ${btn(tr('Добави', 'Add'), { action: 'siteAdd', data: { id: v.id, product: pr.id }, icon: 'plus', variant: 'primary', size: 'sm', disabled: out })}</div>
   </div>`;
 }
@@ -65,56 +66,158 @@ ACTIONS.siteSel = (d, el) => {
   render();
 };
 
+/** "12,30 €" or, with a promotion, the old price struck through and the new one (with VAT, per unit). */
+function priceWithPromo(price, v) {
+  const per = `<span class="muted small" style="font-weight:400">/ ${esc(unitAbbr(v.unitId))}</span>`;
+  if (!price.promo) return `<div class="strong num nowrap">${money(withVat(price.unit))} ${per}</div>`;
+  return `<div class="row nowrap" style="gap:6px;align-items:baseline"><span class="strike small num">${money(withVat(price.listUnit))}</span><span class="strong num promo-price">${money(withVat(price.unit))}</span> ${per}</div>`;
+}
+
 function productCard(pr, p) {
   const allOut = pr.variants.every((v) => !inStock(v));
-  const labels = `${labelBadges(pr)}${allOut ? badge(tr('Неналичен в момента', 'Not available at the moment'), 'red') : ''}`;
+  const promo = p ? activePromoFor(pr, p.priceCategoryId) : null;
+  const labels = `${labelBadges(pr, promo)}${allOut ? badge(tr('Неналичен в момента', 'Not available at the moment'), 'red') : ''}`;
   return `<div class="card pcard">
-    <img class="pimg" src="${productImage(pr)}" alt="" data-action="siteProduct" data-id="${pr.id}">
+    <button type="button" class="pimg-btn" data-action="zoomImage" data-id="${pr.id}" title="${esc(tr('По-голяма снимка', 'Bigger image'))}"><img class="pimg" src="${productImage(pr)}" alt="${esc(loc(pr.name))}"></button>
     <div class="pbody">
       <div class="row between"><span class="tiny muted">${L(byId(state.categories, pr.categoryId)?.name)}</span><div class="row">${labels}</div></div>
-      <h3 class="pname" data-action="siteProduct" data-id="${pr.id}">${L(pr.name)}</h3>
+      <h3 class="pname"><a href="${productHref(pr)}">${L(pr.name)}</a></h3>
       <div class="pdesc">${L(pr.description)}</div>
       ${p ? packPicker(pr, p) : `<div class="tiny muted">${tr('Разфасовки', 'Pack sizes')}</div><div class="packs">${pr.variants.map((v) => `<span class="pack">${L(v.name)}</span>`).join('')}</div>`}
     </div>
   </div>`;
 }
 
-MODALS.siteProduct = () => {
-  const pr = byId(state.products, ui.modal.productId);
-  const p = isLoggedIn() ? currentPartner() : null;
-  const rows = pr.variants
-    .map((v) => {
-      const price = p ? computePrice(v.id, p.priceCategoryId, 0) : null;
-      return `<tr><td><div class="cell-main">${L(v.name)}</div><div class="cell-sub">${esc(v.sku)}</div></td><td class="nowrap">${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}</td>
-        ${price ? `<td class="right nowrap"><span class="strong num">${money(withVat(price.unit))}</span> <span class="muted small">/ ${esc(unitAbbr(v.unitId))}</span>${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td>` : ''}
-      </tr>`;
-    })
-    .join('');
-  return {
-    title: loc(pr.name),
-    sub: esc(loc(byId(state.categories, pr.categoryId)?.name)),
-    size: 'md',
-    body: `<div class="grid" style="grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start">
-      <img src="${productImage(pr)}" alt="" style="width:100%;border-radius:12px;border:1px solid var(--border)">
-      <div class="stack"><div class="row wrap">${labelBadges(pr)}</div><p>${L(pr.description)}</p>
-        ${p ? packPicker(pr, p) : ''}
-        <table class="table compact"><thead><tr><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Мярка', 'Unit')}</th>${p ? `<th class="right">${tr('Цена с ДДС', 'Price incl. VAT')}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table>
-      </div></div>`,
-    foot: p
-      ? `${btn(tr('Затвори', 'Close'), { action: 'closeModal' })}${btn(tr('Към бързата поръчка', 'Go to quick order'), { action: 'siteToOrder', icon: 'cart', variant: 'primary' })}`
-      : `${btn(tr('Затвори', 'Close'), { action: 'closeModal' })}${state.site.allowRegistration ? btn(tr('Регистрация', 'Register'), { action: 'siteRegister' }) : ''}${btn(tr('Вход', 'Sign in'), { action: 'siteLogin', icon: 'lock', variant: 'primary' })}`,
-  };
-};
-
 ACTIONS.siteCat = (d) => {
   ui.site.cat = d.id;
   render();
 };
-ACTIONS.siteProduct = (d) => openModal('siteProduct', { productId: d.id });
-ACTIONS.siteToOrder = () => {
-  closeModal();
-  location.hash = '#/partner/order';
+
+/* ---------- Promotions carousel on the partner's start page ---------- */
+// Centred, with arrows on both sides; it moves one product every few seconds and starts over at the end.
+const PROMO_AUTO_MS = 4500;
+function promoCarousel(p) {
+  const items = promoProducts(p);
+  if (!items.length) return '';
+  const cards = items.map(({ pr, promo }) => promoCard(pr, promo, p)).join('');
+  const arrow = (dir, icon, label) => `<button type="button" class="promo-arrow ${dir > 0 ? 'next' : 'prev'}" data-action="promoScroll" data-dir="${dir}" aria-label="${esc(label)}" title="${esc(label)}">${ic(icon, 20)}</button>`;
+  return `<section class="promo-strip mb-5">
+    <div class="promo-head"><h2>${tr('Промоции', 'Promotions')}</h2><div class="small muted">${tr('Цените са за вашата ценова група, с ДДС, до края на промоцията.', 'Prices for your price group, with VAT, until the end of the promotion.')}</div></div>
+    <div class="promo-carousel">
+      ${arrow(-1, 'chevronLeft', tr('Предишни продукти', 'Previous products'))}
+      <div class="promo-track" data-keep-scroll="promo" role="region" aria-label="${esc(tr('Продукти на промоция', 'Products on promotion'))}">${cards}</div>
+      ${arrow(1, 'chevronRight', tr('Следващи продукти', 'Next products'))}
+    </div>
+  </section>`;
+}
+/** One product forward or back; past the last it starts over, before the first it goes to the end. */
+function promoStep(track, dir) {
+  const card = track.querySelector('.promo-card');
+  const gap = parseFloat(getComputedStyle(track).columnGap) || 14;
+  const step = card ? card.getBoundingClientRect().width + gap : 260;
+  const max = track.scrollWidth - track.clientWidth;
+  if (max <= 1) return;
+  let to = track.scrollLeft + dir * step;
+  if (dir > 0 && track.scrollLeft >= max - 2) to = 0;
+  else if (dir < 0 && track.scrollLeft <= 2) to = max;
+  track.scrollTo({ left: to, behavior: 'smooth' });
+}
+ACTIONS.promoScroll = (d, el) => {
+  ui.promoPauseUntil = Date.now() + 2 * PROMO_AUTO_MS; // a manual move pauses the automatic one for a while
+  promoStep(el.closest('.promo-carousel').querySelector('.promo-track'), Number(d.dir));
 };
+/**
+ * After each render and on resize: the track is as wide as the whole cards that fit, centred between the arrows, so
+ * no card is cut at the edges. When all products fit, the arrows hide and nothing moves.
+ */
+const PROMO_CARD = 240;
+function syncCarousels() {
+  document.querySelectorAll('.promo-carousel').forEach((box) => {
+    const track = box.querySelector('.promo-track');
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 14;
+    const cs = getComputedStyle(box);
+    // The carousel is as wide as its cards (centred), so the room comes from the page around it.
+    const room = box.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const shown = Math.min(track.children.length, Math.max(1, Math.floor((room + gap) / (PROMO_CARD + gap))));
+    track.style.maxWidth = `${shown * PROMO_CARD + (shown - 1) * gap}px`;
+    box.classList.toggle('fits', track.children.length <= shown);
+  });
+}
+window.addEventListener('resize', syncCarousels);
+// The automatic move waits while the pointer or the focus is on the carousel, while a dialog is open, in a hidden tab
+// and when the system asks for reduced motion.
+setInterval(() => {
+  const track = document.querySelector('.promo-carousel:not(.fits) .promo-track');
+  if (!track || document.hidden || ui.modal || Date.now() < (ui.promoPauseUntil || 0)) return;
+  const box = track.closest('.promo-carousel');
+  if (box.matches(':hover') || box.contains(document.activeElement)) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  promoStep(track, 1);
+}, PROMO_AUTO_MS);
+function promoCard(pr, promo, p) {
+  let v = byId(pr.variants, ui.site.sel[pr.id]);
+  if (!v || !inStock(v)) v = pr.variants.find((x) => inStock(x)) || pr.variants[0];
+  const price = computePrice(v.id, p.priceCategoryId, 0);
+  const qtyText = ui.site.qty[pr.id] ?? num(v.min);
+  const select =
+    pr.variants.length > 1
+      ? `<select class="select sm" data-onchange="siteSel" data-id="${pr.id}" aria-label="${esc(tr('Разфасовка', 'Pack size'))}">${pr.variants
+          .map((x) => `<option value="${x.id}" ${x.id === v.id ? 'selected' : ''} ${!inStock(x) ? 'disabled' : ''}>${esc(loc(x.name))}</option>`)
+          .join('')}</select>`
+      : `<div class="small strong">${L(v.name)}</div>`;
+  return `<div class="card promo-card">
+    <div class="promo-media"><button type="button" class="pimg-btn" data-action="zoomImage" data-id="${pr.id}" title="${esc(tr('По-голяма снимка', 'Bigger image'))}"><img src="${productImage(pr)}" alt="${esc(loc(pr.name))}"></button>${promoBadge(promo)}</div>
+    <div class="promo-body">
+      <a class="pname" href="${productHref(pr)}">${L(pr.name)}</a>
+      <div class="tiny muted">${tr('до', 'until')} ${esc(fmtDate(promo.to))}</div>
+      ${select}
+      <div>${priceWithPromo(price, v)}${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}</div>
+      <div class="row between" style="gap:8px">
+        <span class="small muted">${tr('Брой', 'Quantity')}</span>
+        <div class="stepper sm">
+          <button type="button" data-action="siteQty" data-id="${pr.id}" data-v="${v.id}" data-dir="-1" aria-label="−">${ic('minus', 13)}</button>
+          <input value="${esc(qtyText)}" inputmode="decimal" data-bind="ui.site.qty.${pr.id}" data-fk="pq-${pr.id}" aria-label="${esc(tr('Брой', 'Quantity'))}">
+          <button type="button" data-action="siteQty" data-id="${pr.id}" data-v="${v.id}" data-dir="1" aria-label="+">${ic('plus', 13)}</button>
+        </div>
+      </div>
+      ${btn(tr('Добави към поръчката', 'Add to the order'), { action: 'siteAdd', data: { id: v.id, product: pr.id }, icon: 'cart', variant: 'primary', size: 'sm', cls: 'btn-block' })}
+    </div>
+  </div>`;
+}
+
+/* ---------- Product page (from the catalogue, or in a new tab from the quick order) ---------- */
+function pageProduct(id) {
+  const pr = byId(state.products, id);
+  if (!pr || !pr.active) return portalShell(`<div class="card">${emptyState('search', tr('Продуктът не е намерен', 'Product not found'), '', btn(tr('Към каталога', 'To the catalogue'), { href: '#/partner/home' }))}</div>`, 'home');
+  const p = currentPartner();
+  const promo = activePromoFor(pr, p.priceCategoryId);
+  const cat = byId(state.categories, pr.categoryId);
+  const inDraft = pr.variants.filter((v) => (draftOf(p).lines[v.id] || 0) > 0);
+  const rows = pr.variants
+    .map((v) => {
+      const price = computePrice(v.id, p.priceCategoryId, 0);
+      return `<tr><td><div class="cell-main">${L(v.name)}</div><div class="cell-sub">${esc(v.sku)}</div></td><td class="nowrap">${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}</td>
+        <td class="right nowrap">${priceWithPromo(price, v)}${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td></tr>`;
+    })
+    .join('');
+  const content = `
+    <div class="crumbs mb-3"><a href="#/partner/home">${tr('Каталог', 'Catalogue')}</a>${ic('chevronRight', 14)}<span>${L(cat?.name)}</span>${ic('chevronRight', 14)}<span class="cur">${L(pr.name)}</span></div>
+    <div class="grid product-page">
+      <div><button type="button" class="pimg-btn big" data-action="zoomImage" data-id="${pr.id}" title="${esc(tr('Увеличи снимката', 'Enlarge the image'))}"><img src="${productImage(pr)}" alt="${esc(loc(pr.name))}"><span class="zoom-hint">${ic('zoom', 14)} ${tr('Увеличи', 'Enlarge')}</span></button></div>
+      <div class="stack">
+        <div class="row wrap">${labelBadges(pr, promo)}</div>
+        <h1 style="font-size:26px">${L(pr.name)}</h1>
+        <p class="muted">${L(pr.description)}</p>
+        ${promo ? `<div class="callout amber">${ic('tag', 16)}<div>${tr(`Промоция −${num(promo.percent, 2)}% до ${fmtDate(promo.to)} за вашата ценова група.`, `Promotion −${num(promo.percent, 2)}% until ${fmtDate(promo.to)} for your price group.`)}</div></div>` : ''}
+        <div class="card pad">${packPicker(pr, p)}</div>
+        ${inDraft.length ? `<div class="callout">${ic('cart', 16)}<div>${tr('Във вашата поръчка', 'In your order')}: ${inDraft.map((v) => `${L(v.name)} — ${esc(qtyWithContent(v.id, draftOf(p).lines[v.id]))}`).join('; ')}</div></div>` : ''}
+        <table class="table compact"><thead><tr><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Количество', 'Quantity')}</th><th class="right">${tr('Цена с ДДС', 'Price incl. VAT')}</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="row wrap">${btn(tr('Към бързата поръчка', 'Go to quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}${btn(tr('Към каталога', 'To the catalogue'), { href: '#/partner/home', icon: 'arrowLeft' })}</div>
+        <div class="hint">${tr('Добавеното тук влиза в същата чернова, която виждате в „Бърза поръчка“ — и в другия раздел на браузъра.', 'What you add here goes into the same draft you see in “Quick order” — also in the other browser tab.')}</div>
+      </div>
+    </div>`;
+  return portalShell(content, 'product');
+}
 ACTIONS.siteAdd = (d) => {
   const p = currentPartner();
   const { product, variant } = variantInfo(d.id);

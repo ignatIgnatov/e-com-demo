@@ -29,10 +29,13 @@ const STATUS = {
 };
 const statusBadge = (s) => badge(STATUS[s].label(), STATUS[s].tone, true);
 
-function labelBadges(product) {
+/** The product's labels; with an active promotion for the partner's group the label „Промо“ comes first. */
+function labelBadges(product, promo = null) {
   const map = { new: ['green', tr('Ново', 'New')], top: ['slate', tr('Топ', 'Top')], promo: ['amber', tr('Промо', 'Promo')] };
-  return (product.labels || []).filter((l) => map[l]).map((l) => badge(map[l][1], map[l][0])).join(' ');
+  const own = (product.labels || []).filter((l) => map[l] && !(promo && l === 'promo')).map((l) => badge(map[l][1], map[l][0]));
+  return [...(promo ? [promoBadge(promo)] : []), ...own].join(' ');
 }
+const promoBadge = (promo) => `<span class="badge b-promo">${esc(tr('Промо', 'Promo'))} −${esc(num(promo.percent, 2))}%</span>`;
 
 function pageHead(title, sub, actions = '') {
   return `<div class="page-head"><div><h1>${esc(title)}</h1>${sub ? `<div class="subtitle">${sub}</div>` : ''}</div><div class="row wrap no-print">${actions}</div></div>`;
@@ -89,6 +92,27 @@ function switchEl(checked, attrs, label = '') {
 
 const productImage = (p) => (p && p.images && p.images[0] ? p.images[0].src : productArt('cheese'));
 const thumb = (p, size = '') => `<img class="thumb ${size}" src="${productImage(p)}" alt="">`;
+// The product page of the partner portal (opens in a new tab from the quick order).
+const productHref = (p) => `#/partner/product/${p.id}`;
+/** A thumbnail that opens a bigger image of the product on the spot. */
+const zoomThumb = (p, size = '') =>
+  `<button type="button" class="thumb-btn" data-action="zoomImage" data-id="${p.id}" title="${esc(tr('По-голяма снимка', 'Bigger image'))}" aria-label="${esc(tr('По-голяма снимка', 'Bigger image'))}">${thumb(p, size)}<span class="zoom-ic">${ic('zoom', 12)}</span></button>`;
+ACTIONS.zoomImage = (d) => openModal('imageZoom', { productId: d.id });
+MODALS.imageZoom = () => {
+  const pr = byId(state.products, ui.modal.productId);
+  const onPage = parseRoute().parts[1] === 'product';
+  return {
+    title: loc(pr.name),
+    sub: esc(loc(byId(state.categories, pr.categoryId)?.name)),
+    size: 'lg',
+    body: `<img class="zoom-img" src="${productImage(pr)}" alt="${esc(loc(pr.name))}">`,
+    foot: `${btn(tr('Затвори', 'Close'), { action: 'closeModal' })}${
+      state.view === 'partner' && !onPage
+        ? `<a class="btn btn-primary" href="${productHref(pr)}" target="_blank" rel="noopener">${ic('external', 16)}<span>${esc(tr('Детайли за продукта', 'Product details'))}</span></a>`
+        : ''
+    }`,
+  };
+};
 
 function logoMark(theme = state.theme, size = 18) {
   return theme.logo ? `<img src="${theme.logo}" alt="">` : ic('leaf', size);

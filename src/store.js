@@ -44,6 +44,20 @@ function saveState() {
   }, 120);
 }
 
+// A product page opened in another tab adds to the same draft: every tab follows the latest saved state
+// (the event comes only from other tabs).
+window.addEventListener('storage', (e) => {
+  if (e.key !== STORAGE_KEY || !e.newValue) return;
+  try {
+    const s = JSON.parse(e.newValue);
+    if (!s || s.v !== SCHEMA) return;
+    state = s;
+    render();
+  } catch {
+    /* ignore a half-written value */
+  }
+});
+
 function resetDemo() {
   const lang = state.lang;
   const view = state.view;
@@ -76,7 +90,10 @@ function refreshDates() {
     if (o.deliveryDate) o.deliveryDate = calcDelivery(byId(state.partners, o.partnerId), o.createdAt);
     if (o.status === 'approved' && o.deliveryDate < today) o.status = 'delivered';
   }
-  state.partners.forEach((p) => (p.createdAt = shift(p.createdAt)));
+  state.partners.forEach((p) => {
+    p.createdAt = shift(p.createdAt);
+    p.lastLogin = shift(p.lastLogin);
+  });
   state.promotions.forEach((p) => {
     p.from = shift(p.from);
     p.to = shift(p.to);
@@ -97,6 +114,30 @@ function commit() {
 }
 
 const currentAdmin = () => byId(state.staff, state.session.adminId) || state.staff[0];
+
+/* ---------- Rights of the signed-in staff member: none / view / edit per section of the admin panel ---------- */
+const roleOf = (s = currentAdmin()) => byId(state.roles, s.roleId);
+const permLevel = (sec, s = currentAdmin()) => roleOf(s)?.perms[sec] || 'none';
+const canView = (sec) => permLevel(sec) !== 'none';
+const canEdit = (sec) => permLevel(sec) === 'edit';
+// Actions that change data, by section. With "view" only, the page is shown but these are refused.
+const WRITE_ACTIONS = {
+  orders: ['orderQty', 'orderPrice', 'orderRemoveLine', 'addLineProduct', 'addLineConfirm', 'orderAddLine', 'orderDelivery', 'openNewOrder', 'newOrderCreate', 'saveAsNew', 'openApprove', 'approveConfirm', 'openReject', 'rejectConfirm', 'markDelivered', 'openItemNoteNew', 'openItemNoteEdit', 'itemNoteSave', 'openOrderNoteNew', 'openOrderNoteEdit', 'orderNoteSave', 'orderNoteToggle'],
+  partners: ['regApprove', 'regReject', 'openNewPartner', 'savePartner', 'openImport', 'importFile', 'importConfirm', 'userInvite', 'userAccess'],
+  products: ['pdLabel', 'pdAddVariant', 'pdDelVariant', 'pdImg', 'pdUpload', 'pdSave', 'availToggle'],
+  pricing: ['plSet', 'pgSet', 'pgMin', 'pgAdd', 'pgDel', 'qdTier', 'qdAddTier', 'qdDelTier', 'qdToggle', 'qdDel', 'qdAdd', 'promoNew', 'promoEdit', 'promoSave', 'promoToggle', 'promoDel'],
+  settings: ['companySet', 'companyPrices', 'unitSet', 'unitFrac', 'unitAdd', 'unitDel', 'notifySet', 'notifySwitch'],
+  users: ['staffRole', 'staffStatus', 'staffPassword', 'staffUnlock', 'permSet', 'staffInvite', 'staffInviteSave', 'roleAdd', 'roleSave', 'roleDel'],
+};
+const ACTION_SECTION = Object.fromEntries(Object.entries(WRITE_ACTIONS).flatMap(([sec, names]) => names.map((n) => [n, sec])));
+/** In the admin panel, an action that changes a section the staff member may not edit is refused with a message. */
+function refusedAction(name) {
+  if (state.view !== 'admin') return false;
+  const sec = ACTION_SECTION[name];
+  if (!sec || canEdit(sec)) return false;
+  toast(tr('Ролята Ви дава само преглед в този раздел. Правата се дават от администратор в „Потребители“.', 'Your role only lets you view this section. An administrator grants rights in “Users”.'), 'warn');
+  return true;
+}
 const currentPartner = () => byId(state.partners, state.session.partnerId) || state.partners.find((p) => p.status === 'active');
 
 function audit(text) {

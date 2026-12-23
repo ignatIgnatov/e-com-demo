@@ -79,7 +79,7 @@ function promoStatus(p, at = Date.now()) {
   return 'active';
 }
 function activePromoFor(product, catId, at) {
-  if (!state.modules.promotions) return null; // Р24: module off for this client
+  if (!state.modules.promotions) return null; // the promotions module
   return (
     state.promotions
       .filter(
@@ -107,8 +107,9 @@ function productBasis(lines, productId) {
 }
 
 /**
- * Price pipeline: price-list price for the group (Р22) → promotion (module, off here) → quantity discount by the
- * product's total content in the order (A22). Only the final unit price is rounded (half-up to a cent).
+ * Price pipeline: price-list price for the group (Р22) → promotion (a % off that price for a period) → quantity
+ * discount by the product's total content in the order (A22, module off here). Only the final unit price is rounded
+ * (half-up to a cent).
  */
 function computePrice(variantId, groupId, basisQty = 0, at = Date.now()) {
   const { product, variant } = variantInfo(variantId);
@@ -116,7 +117,7 @@ function computePrice(variantId, groupId, basisQty = 0, at = Date.now()) {
   const list = listPrice(variantId, groupId);
   let price = list;
   const promo = activePromoFor(product, groupId, at);
-  if (promo) price = Math.min(price, base * (1 - promo.percent / 100));
+  if (promo) price = list * (1 - promo.percent / 100);
   const rule = qtyRuleFor(product.id);
   let tier = null;
   let next = null;
@@ -191,4 +192,18 @@ function stockBadge(variant) {
   if (!tracksStock(variant)) return '';
   if (variant.stock <= 10) return badge(tr(`Остават ${num(variant.stock)}`, `${num(variant.stock)} left`), 'amber');
   return '';
+}
+
+/** The minimum order of the partner's price group, with VAT, in cents (0: none). It applies to every order. */
+const minOrderOf = (p) => (p && byId(state.priceCategories, p.priceCategoryId)?.minOrder) || 0;
+/** How much is missing to the minimum order (0 when it is reached). */
+const minOrderGap = (p, gross) => Math.max(0, minOrderOf(p) - gross);
+/** Products of the partner's group with an active promotion now, the biggest discount first. */
+function promoProducts(p, at = Date.now()) {
+  if (!state.modules.promotions || !p) return [];
+  return state.products
+    .filter((pr) => pr.active && pr.variants.some((v) => inStock(v)))
+    .map((pr) => ({ pr, promo: activePromoFor(pr, p.priceCategoryId, at) }))
+    .filter((x) => x.promo)
+    .sort((a, b) => b.promo.percent - a.promo.percent);
 }

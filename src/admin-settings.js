@@ -1,15 +1,15 @@
-/* Admin: settings — company & delivery note, units, staff & roles, notifications, audit log. */
+/* Admin: settings — company & delivery note, units, notifications, audit log. Staff, roles and rights are on the
+   Users page (admin-users.js). */
 
 function pageSettings() {
   const t = ui.settingsTab;
-  const body = { company: settingsCompany, units: settingsUnits, staff: settingsStaff, notify: settingsNotify, audit: settingsAudit }[t]();
+  const body = ({ company: settingsCompany, units: settingsUnits, notify: settingsNotify, audit: settingsAudit }[t] || settingsCompany)();
   return `
-    ${pageHead(tr('Настройки', 'Settings'), tr('Данните на Вашата фирма, мерните единици, служителите и правата им. Настройките на модулите се задават от нас в конфигурацията на системата.', 'Your company data, units, staff and their permissions. Module settings are set by us in the system configuration.'))}
+    ${pageHead(tr('Настройки', 'Settings'), tr('Данните на Вашата фирма, мерните единици, известията и одит логът. Служителите и правата им са в „Потребители“. Настройките на модулите се задават от нас в конфигурацията на системата.', 'Your company data, units, notifications and the audit log. Staff and their rights are under “Users”. Module settings are set by us in the system configuration.'))}
     ${tabs(
       [
         { id: 'company', label: state.modules.documents ? tr('Фирма и стокова разписка', 'Company & delivery note') : tr('Фирма', 'Company'), icon: 'building' },
         { id: 'units', label: tr('Мерни единици', 'Units'), icon: 'ruler' },
-        { id: 'staff', label: tr('Служители и права', 'Staff & permissions'), icon: 'shield' },
         { id: 'notify', label: tr('Известия', 'Notifications'), icon: 'bell' },
         { id: 'audit', label: tr('Одит лог', 'Audit log'), icon: 'history' },
       ],
@@ -98,72 +98,6 @@ ACTIONS.unitAdd = () => {
 ACTIONS.unitDel = (d) => {
   state.units = state.units.filter((u) => u.id !== d.id);
   commit();
-};
-
-/* ---------- Staff & roles ---------- */
-function settingsStaff() {
-  const staff = state.staff
-    .map(
-      (s) => `<tr><td><div class="row"><div class="avatar">${esc(initials(s.name))}</div><div><div class="cell-main">${esc(s.name)}</div><div class="cell-sub">${esc(s.email)}</div></div></div></td>
-      <td><select class="select sm" style="width:180px" data-onchange="staffRole" data-id="${s.id}" ${s.id === 's1' ? 'disabled' : ''}>${options(state.roles, s.roleId)}</select></td>
-      <td>${s.twoFa ? badge(tr('2FA включена', '2FA on'), 'green') : badge(tr('Без 2FA', 'No 2FA'), 'amber')}</td>
-      <td class="muted">${s.lastLogin ? esc(timeAgo(s.lastLogin)) : tr('Поканен', 'Invited')}</td></tr>`,
-    )
-    .join('');
-  const levels = [
-    ['none', tr('Няма', 'None')],
-    ['view', tr('Преглед', 'View')],
-    ['edit', tr('Редакция', 'Edit')],
-  ];
-  const matrix = PERM_SECTIONS.map(
-    (sec) =>
-      `<tr><td class="strong">${L(sec.name)}</td>${state.roles
-        .map(
-          (r) =>
-            `<td><select class="select sm" style="width:118px;margin:0 auto" data-onchange="permSet" data-role="${r.id}" data-sec="${sec.id}" ${r.locked ? 'disabled' : ''}>${levels.map(([k, l]) => `<option value="${k}" ${r.perms[sec.id] === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></td>`,
-        )
-        .join('')}</tr>`,
-  ).join('');
-  return `<div class="stack">
-    ${card(tr('Служители', 'Staff'), `<div class="table-wrap"><table class="table"><thead><tr><th>${tr('Служител', 'Staff member')}</th><th>${tr('Роля', 'Role')}</th><th>${tr('Защита', 'Security')}</th><th>${tr('Последен вход', 'Last sign-in')}</th></tr></thead><tbody>${staff}</tbody></table></div>`, {
-      flush: true,
-      actions: btn(tr('Покани служител', 'Invite staff'), { action: 'staffInvite', icon: 'userPlus', size: 'sm', variant: 'primary' }),
-    })}
-    ${card(tr('Роли и права по секции', 'Roles and permissions by section'), `<div class="table-wrap"><table class="table perm-table compact"><thead><tr><th>${tr('Секция', 'Section')}</th>${state.roles.map((r) => `<th>${L(r.name)}${r.locked ? ` ${ic('lock', 12)}` : ''}</th>`).join('')}</tr></thead><tbody>${matrix}</tbody></table></div>`, {
-      flush: true,
-      sub: tr('Менюто на всеки служител показва само секциите, до които има достъп. Собственикът има пълни права.', 'Each staff member only sees the sections they can access. The owner has full rights.'),
-    })}
-  </div>`;
-}
-ACTIONS.staffRole = (d, el) => {
-  const s = byId(state.staff, d.id);
-  s.roleId = el.value;
-  audit(bi(`Смени ролята на ${s.name}: ${loc(byId(state.roles, el.value).name)}`, `Changed role of ${s.name}`));
-  commit();
-  toast(tr('Ролята е сменена.', 'Role changed.'));
-};
-ACTIONS.permSet = (d, el) => {
-  const r = byId(state.roles, d.role);
-  r.perms[d.sec] = el.value;
-  audit(bi(`Промени правата на роля „${r.name.bg}“`, `Changed permissions of role “${r.name.en}”`));
-  commit();
-};
-ACTIONS.staffInvite = () => openModal('staffInvite', {}, { name: '', email: '', roleId: 'r-orders' });
-MODALS.staffInvite = () => ({
-  title: tr('Покана за служител', 'Invite a staff member'),
-  sub: tr('Служителят получава имейл, задава парола и двуфакторна защита.', 'The staff member gets an email to set a password and two-factor authentication.'),
-  body: `<div class="stack">${field(tr('Име', 'Name'), `<input class="input" autofocus value="${esc(ui.f.name)}" data-bind="ui.f.name">`)}${field(tr('Имейл', 'Email'), `<input class="input" type="email" value="${esc(ui.f.email)}" data-bind="ui.f.email">`)}${field(tr('Роля', 'Role'), `<select class="select" data-bind="ui.f.roleId">${options(state.roles, ui.f.roleId)}</select>`)}</div>`,
-  foot: `${btn(tr('Отказ', 'Cancel'), { action: 'closeModal' })}${btn(tr('Изпрати покана', 'Send invitation'), { action: 'staffInviteSave', icon: 'mail', variant: 'primary' })}`,
-});
-ACTIONS.staffInviteSave = () => {
-  const f = ui.f;
-  if (!f.name.trim() || !f.email.trim()) return toast(tr('Попълнете име и имейл.', 'Fill in name and email.'), 'warn');
-  state.staff.push({ id: uid('s'), name: f.name.trim(), email: f.email.trim(), roleId: f.roleId, twoFa: false, lastLogin: null });
-  audit(bi(`Покани служител ${f.name.trim()}`, `Invited staff member ${f.name.trim()}`));
-  const email = f.email.trim();
-  closeModal();
-  commit();
-  toast(tr(`До ${email}: покана за достъп до админ панела.`, `To ${email}: invitation to the admin panel.`), 'email');
 };
 
 /* ---------- Notifications ---------- */

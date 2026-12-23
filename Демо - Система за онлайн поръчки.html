@@ -266,6 +266,8 @@ a.kpi-link .card:hover { border-color: var(--border-strong); }
 
 .callout { display: flex; gap: 10px; align-items: flex-start; padding: 12px 14px; border-radius: var(--radius-sm); background: var(--primary-soft); color: var(--primary-ink); font-size: 13px; }
 .callout.amber { background: var(--amber-bg); color: var(--amber); }
+.callout.slate { background: var(--slate-bg); color: var(--slate); }
+.view-only [data-onchange] { pointer-events: none; opacity: 0.6; }
 .callout .ic { margin-top: 1px; }
 
 /* ---------- Badges & chips ---------- */
@@ -496,6 +498,7 @@ a.kpi-link .card:hover { border-color: var(--border-strong); }
 .portal .b-green { background: var(--brand-soft); color: var(--brand-ink); }
 .portal .input:focus, .portal .textarea:focus, .portal .select:focus { border-color: var(--brand); box-shadow: 0 0 0 3px color-mix(in srgb, var(--brand) 16%, transparent); }
 .portal .callout { background: var(--brand-soft); color: var(--brand-ink); border-radius: calc(var(--p-radius) - 4px); }
+.portal .callout.amber { background: var(--amber-bg); color: var(--amber); }
 .portal .link-btn { color: var(--brand); }
 .portal .mini-seg button.on { background: var(--brand-soft); color: var(--brand-ink); }
 .p-hero { display: flex; justify-content: space-between; align-items: flex-end; gap: 16px; margin-bottom: 16px; flex-wrap: wrap; }
@@ -538,6 +541,64 @@ a.kpi-link .card:hover { border-color: var(--border-strong); }
 .pcard .pname:hover { color: var(--brand-ink); }
 .pcard .pdesc { font-size: 13px; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .pcard .packs { display: flex; flex-wrap: wrap; gap: 5px; margin-top: auto; }
+.pcard .pimg-btn { display: block; width: 100%; border: 0; padding: 0; background: none; cursor: zoom-in; }
+.pcard .pimg { cursor: zoom-in; }
+.pname a, a.pname { color: inherit; text-decoration: none; }
+.pname a:hover, a.pname:hover { color: var(--brand-ink); text-decoration: underline; }
+
+/* Promotions: label, price, carousel on the partner's start page */
+.badge.b-promo { background: #fbe9dc; color: #9a4a17; font-weight: 650; }
+.promo-price { color: #9a4a17; }
+.promo-head { text-align: center; margin-bottom: 14px; }
+.promo-head h2 { font-size: 21px; }
+.promo-carousel { position: relative; width: fit-content; max-width: 100%; margin: 0 auto; padding: 0 54px; }
+.promo-track { display: grid; grid-auto-flow: column; grid-auto-columns: 240px; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 auto; padding: 4px 0 12px; scrollbar-width: none; }
+.promo-track::-webkit-scrollbar { display: none; }
+.promo-carousel.fits .promo-track { justify-content: center; }
+.promo-arrow { position: absolute; top: calc(50% - 4px); transform: translateY(-50%); width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; border: 1px solid var(--border-strong); background: var(--surface); color: var(--brand-ink); box-shadow: 0 2px 8px rgba(30, 50, 40, 0.12); cursor: pointer; z-index: 1; }
+.promo-arrow:hover { background: var(--brand-soft); border-color: var(--brand); }
+.promo-arrow.prev { left: 0; }
+.promo-arrow.next { right: 0; }
+.promo-carousel.fits .promo-arrow { visibility: hidden; }
+@media (max-width: 640px) {
+  .promo-carousel { padding: 0 40px; }
+  .promo-arrow { width: 34px; height: 34px; }
+}
+.promo-card { scroll-snap-align: start; display: flex; flex-direction: column; overflow: hidden; }
+.promo-media { position: relative; background: var(--brand-soft); }
+.promo-media .pimg-btn { display: block; width: 100%; border: 0; padding: 0; background: none; cursor: zoom-in; }
+.promo-media img { display: block; width: 100%; height: 148px; object-fit: cover; }
+.promo-media .b-promo { position: absolute; top: 10px; left: 10px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+.promo-body { flex: 1; display: flex; flex-direction: column; gap: 8px; padding: 12px 14px 14px; }
+.promo-body .pname { font-weight: 650; font-size: 15px; }
+.promo-body .select { width: 100%; }
+.promo-body .btn { margin-top: auto; }
+.promo-body .stepper { flex: none; }
+.stepper.sm button { width: 28px; height: 30px; }
+.stepper.sm input { width: 42px; height: 30px; }
+
+/* Product images: a zoomable thumbnail, the bigger image and the product page */
+.thumb-btn { position: relative; flex: none; border: 0; padding: 0; background: none; cursor: zoom-in; border-radius: 9px; line-height: 0; }
+.thumb-btn .zoom-ic { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); border: 1px solid var(--border); color: var(--muted); }
+.thumb-btn:hover .zoom-ic { color: var(--brand-ink, var(--primary-ink)); border-color: var(--border-strong); }
+a.plink { color: inherit; text-decoration: none; display: inline-flex; align-items: center; gap: 5px; }
+a.plink .ic { opacity: 0.5; }
+a.plink:hover { color: var(--brand-ink); text-decoration: underline; }
+a.plink:hover .ic { opacity: 1; }
+.zoom-img { display: block; width: 100%; max-height: 70vh; object-fit: contain; border-radius: 12px; background: var(--surface-2); }
+.product-page { grid-template-columns: minmax(0, 440px) minmax(0, 1fr); gap: 28px; align-items: start; }
+.pimg-btn.big { position: relative; display: block; width: 100%; border: 0; padding: 0; background: none; cursor: zoom-in; }
+.pimg-btn.big img { display: block; width: 100%; aspect-ratio: 1 / 1; object-fit: cover; border-radius: var(--p-radius); border: 1px solid var(--border); background: var(--brand-soft); }
+.zoom-hint { position: absolute; right: 12px; bottom: 12px; display: flex; align-items: center; gap: 5px; padding: 5px 11px; border-radius: 99px; background: rgba(255, 255, 255, 0.92); color: var(--text-2); font-size: 12.5px; font-weight: 600; }
+@media (max-width: 820px) {
+  .product-page { grid-template-columns: 1fr; }
+}
+
+/* Minimum order of the price group */
+.min-order { padding: 10px 12px; border-radius: calc(var(--p-radius) - 4px); background: var(--amber-bg); color: var(--amber); font-size: 13px; }
+.min-order .qd-progress { width: 100%; margin-top: 8px; background: #ecdfc2; }
+.min-order .qd-progress div { background: var(--amber); }
+.min-order.ok { display: flex; align-items: center; gap: 8px; background: var(--brand-soft); color: var(--brand-ink); }
 .pack { font-size: 11.5px; padding: 2px 9px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border); color: var(--text-2); }
 .price-lock { margin-top: auto; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: calc(var(--p-radius) - 4px); background: var(--brand-soft); color: var(--brand-ink); font-size: 12.5px; }
 .price-lock .ic { flex: none; }
@@ -853,6 +914,8 @@ const ICONS = {
   alert: '<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"/><path d="M12 9v4M12 17h.01"/>',
   logout: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
   eye: '<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  external: '<path d="M15 3h6v6M10 14 21 3M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6"/>',
+  zoom: '<circle cx="11" cy="11" r="7"/><path d="m21 21-4.3-4.3M11 8v6M8 11h6"/>',
   lock: '<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
   leaf: '<path d="M11 20A7 7 0 0 1 9.8 6.1C15.5 5 17 4.48 19 2c1 2 2 4.18 2 8 0 5.5-4.78 10-10 10Z"/><path d="M2 21c0-3 1.85-5.36 5.08-6C9.5 14.52 12 13 13 12"/>',
   save: '<path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><path d="M17 21v-8H7v8M7 3v5h8"/>',
@@ -1107,9 +1170,11 @@ const XLSX = (() => {
 // ---- seed.js
 /* Demo data. Everything is fictional. Dates are relative to "today" so the demo always looks fresh.
    Follows the client's answers (Р20–Р31): price groups with an individual price per product, prices with VAT,
-   no promotions, accounts created by the admin, Bulgarian-only site, packs with an approximate content, stock. */
+   promotions with an old and a new price, a minimum order, accounts created by the admin, Bulgarian-only site,
+   packs with an approximate content, stock. Staff roles: Администратор (everything) and Мениджър (no product and
+   price management). */
 
-const SCHEMA = 13;
+const SCHEMA = 14;
 
 function defaultSite() {
   return {
@@ -1134,7 +1199,10 @@ const PERM_SECTIONS = [
   { id: 'pricing', name: bi('Цени', 'Prices') },
   { id: 'reports', name: bi('Справки', 'Reports') },
   { id: 'settings', name: bi('Настройки', 'Settings') },
+  { id: 'users', name: bi('Потребители и права', 'Users & permissions') },
 ];
+const ALL_EDIT = Object.fromEntries(PERM_SECTIONS.map((p) => [p.id, 'edit']));
+const MIN_ORDER = 7000; // 70,00 € with VAT, the default minimum order of every price group
 
 // Price list factor per price group, used only to generate believable demo prices.
 const GROUP_FACTORS = { 'pc-retail': 0.95, 'pc-horeca': 0.92, 'pc-wholesale': 0.88 };
@@ -1151,7 +1219,8 @@ function seedState() {
     site: defaultSite(),
     // Enabled by us per installation (A15). documents: no delivery note — Microinvest issues the sales documents (Р44).
     // languages off: Bulgarian only (Р21, Р46). orderNotes: staff notes on an order, e.g. a product refused at delivery.
-    modules: { promotions: false, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true },
+    // promotions on: the partner sees the old price struck through, the new price and the label „Промо“.
+    modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true },
     vatRate: 20,
     company: {
       name: 'Мандра Демо ООД',
@@ -1191,32 +1260,37 @@ function seedState() {
     products: [],
     // Price groups (Р22). The price of each product for each group lives in priceList.
     priceCategories: [
-      { id: 'pc-retail', name: bi('Магазини', 'Shops') },
-      { id: 'pc-horeca', name: bi('Ресторанти и хотели', 'Restaurants & hotels') },
-      { id: 'pc-wholesale', name: bi('Търговци на едро', 'Wholesalers') },
+      { id: 'pc-retail', name: bi('Магазини', 'Shops'), minOrder: MIN_ORDER },
+      { id: 'pc-horeca', name: bi('Ресторанти и хотели', 'Restaurants & hotels'), minOrder: MIN_ORDER },
+      { id: 'pc-wholesale', name: bi('Търговци на едро', 'Wholesalers'), minOrder: MIN_ORDER },
     ],
     priceList: {}, // { [variantId]: { [groupId]: cents excl. VAT } }
     pricing: { combine: 'best' },
-    promotions: [], // Р24: no promotions (module off)
+    promotions: [], // seeded below: a discount for a period on the price of the partner's group
     // Quantity discounts by the total content of a product in the order, e.g. kg of all its packs (A22).
     qtyDiscounts: [], // owner, 16.12.2026: no quantity discounts for this client (module off)
     partners: [],
+    // The first administrator is created by us when the system is installed and cannot be changed from the panel.
     staff: [
-      { id: 's1', name: 'Мария Петрова', email: 'maria@mandra-demo.bg', roleId: 'r-owner', twoFa: true, lastLogin: now - 6 * 60000 },
-      { id: 's2', name: 'Георги Иванов', email: 'georgi@mandra-demo.bg', roleId: 'r-orders', twoFa: true, lastLogin: now - 2 * HOUR },
-      { id: 's3', name: 'Елена Стоянова', email: 'elena@mandra-demo.bg', roleId: 'r-warehouse', twoFa: false, lastLogin: now - 26 * HOUR },
+      { id: 's1', name: 'Мария Петрова', email: 'maria@mandra-demo.bg', roleId: 'r-admin', owner: true, active: true, twoFa: true, lastLogin: now - 6 * 60000 },
+      { id: 's4', name: 'Стефан Колев', email: 'stefan@mandra-demo.bg', roleId: 'r-admin', active: true, twoFa: true, lastLogin: now - 5 * HOUR },
+      { id: 's2', name: 'Георги Иванов', email: 'georgi@mandra-demo.bg', roleId: 'r-manager', active: true, twoFa: true, lastLogin: now - 2 * HOUR },
+      { id: 's5', name: 'Ива Маринова', email: 'iva@mandra-demo.bg', roleId: 'r-manager', active: true, twoFa: false, lastLogin: now - 28 * HOUR },
+      { id: 's3', name: 'Елена Стоянова', email: 'elena@mandra-demo.bg', roleId: 'r-warehouse', active: true, twoFa: false, lastLogin: now - 26 * HOUR },
     ],
+    // Roles are the client's data. Администратор is built in: every right, also the rights of modules enabled later.
+    // Мениджър is a ready role the admin can change: everything except managing products, prices, users and rights.
     roles: [
-      { id: 'r-owner', name: bi('Собственик', 'Owner'), locked: true, perms: Object.fromEntries(PERM_SECTIONS.map((p) => [p.id, 'edit'])) },
+      { id: 'r-admin', name: bi('Администратор', 'Administrator'), locked: true, perms: { ...ALL_EDIT } },
       {
-        id: 'r-orders',
-        name: bi('Оператор поръчки', 'Order operator'),
-        perms: { dashboard: 'view', orders: 'edit', partners: 'edit', products: 'view', pricing: 'view', reports: 'view', settings: 'none' },
+        id: 'r-manager',
+        name: bi('Мениджър', 'Manager'),
+        perms: { dashboard: 'edit', orders: 'edit', partners: 'edit', products: 'view', pricing: 'view', reports: 'edit', settings: 'edit', users: 'none' },
       },
       {
         id: 'r-warehouse',
         name: bi('Склад', 'Warehouse'),
-        perms: { dashboard: 'view', orders: 'view', partners: 'none', products: 'edit', pricing: 'none', reports: 'none', settings: 'none' },
+        perms: { dashboard: 'view', orders: 'view', partners: 'none', products: 'edit', pricing: 'none', reports: 'none', settings: 'none', users: 'none' },
       },
     ],
     orders: [],
@@ -1293,6 +1367,21 @@ function seedState() {
     }
   }
 
+  /* ---------- Promotions: a discount for a period on the price of the partner's group ---------- */
+  const promo = (id, name, targetId, percent, fromDays, toDays) => ({
+    id, name, active: true, scope: 'product', targetId, priceCategoryIds: [], percent, from: addDays(today, fromDays), to: addDays(today, toDays),
+  });
+  s.promotions = [
+    promo('pr-1', bi('Празнична промоция', 'Holiday promotion'), 'p-3', 10, -3, 12),
+    promo('pr-2', bi('Седмица на киселото мляко', 'Yogurt week'), 'p-6', 15, -1, 6),
+    promo('pr-3', bi('Масло на промоция', 'Butter on promotion'), 'p-8', 12, -5, 9),
+    promo('pr-4', bi('Пушен кашкавал', 'Smoked kashkaval'), 'p-5', 8, 0, 20),
+    promo('pr-6', bi('Краве сирене', "Cow's cheese"), 'p-1', 6, -2, 10),
+    promo('pr-7', bi('Извара за празниците', 'Curd for the holidays'), 'p-9', 10, -4, 8),
+    promo('pr-8', bi('Прясно мляко', 'Fresh milk'), 'p-10', 7, -1, 13),
+    promo('pr-5', bi('Овче сирене', "Sheep's cheese"), 'p-2', 10, 5, 19), // upcoming: not shown to partners yet
+  ];
+
   /* ---------- Partners (created by the admin, Р25; each site is its own profile, Р30) ---------- */
   const partner = (id, name, eik, contact, phone, email, address, priceCategoryId, deliveryDay, extra = {}) => ({
     id, name, eik, contact, phone, email, address, priceCategoryId, deliveryDay, status: 'active', lang: 'bg', createdAt: addDays(today, -200), ...extra,
@@ -1307,6 +1396,12 @@ function seedState() {
     partner('p7', 'Супермаркет „Родина“ ЕООД — обект Кърджали', '206120448', 'Христо Янев', '+359 88 964 2251', 'kardzhali@rodina-demo.bg', 'гр. Кърджали, бул. „Беломорски“ 52', 'pc-wholesale', 1),
     partner('p7b', 'Супермаркет „Родина“ ЕООД — обект Момчилград', '206120448', 'Ваня Христова', '+359 88 964 2252', 'momchilgrad@rodina-demo.bg', 'гр. Момчилград, ул. „Тракия“ 4', 'pc-wholesale', 3),
   ];
+
+  // Sign-in accounts of the partners: when each last signed in (null: invited, has not signed in yet).
+  const lastSeen = { p1: 40, p2: 3 * 60, p3: 26 * 60, p4: 50 * 60, p5: 5 * 60, p6: 9 * 24 * 60, p7: 30, p7b: null };
+  s.partners.forEach((p) => {
+    p.lastLogin = lastSeen[p.id] == null ? null : now - lastSeen[p.id] * 60000;
+  });
 
   state = s; // the pricing helpers read the global state
   generateOrders(s, now);
@@ -1551,7 +1646,7 @@ function promoStatus(p, at = Date.now()) {
   return 'active';
 }
 function activePromoFor(product, catId, at) {
-  if (!state.modules.promotions) return null; // Р24: module off for this client
+  if (!state.modules.promotions) return null; // the promotions module
   return (
     state.promotions
       .filter(
@@ -1579,8 +1674,9 @@ function productBasis(lines, productId) {
 }
 
 /**
- * Price pipeline: price-list price for the group (Р22) → promotion (module, off here) → quantity discount by the
- * product's total content in the order (A22). Only the final unit price is rounded (half-up to a cent).
+ * Price pipeline: price-list price for the group (Р22) → promotion (a % off that price for a period) → quantity
+ * discount by the product's total content in the order (A22, module off here). Only the final unit price is rounded
+ * (half-up to a cent).
  */
 function computePrice(variantId, groupId, basisQty = 0, at = Date.now()) {
   const { product, variant } = variantInfo(variantId);
@@ -1588,7 +1684,7 @@ function computePrice(variantId, groupId, basisQty = 0, at = Date.now()) {
   const list = listPrice(variantId, groupId);
   let price = list;
   const promo = activePromoFor(product, groupId, at);
-  if (promo) price = Math.min(price, base * (1 - promo.percent / 100));
+  if (promo) price = list * (1 - promo.percent / 100);
   const rule = qtyRuleFor(product.id);
   let tier = null;
   let next = null;
@@ -1665,6 +1761,20 @@ function stockBadge(variant) {
   return '';
 }
 
+/** The minimum order of the partner's price group, with VAT, in cents (0: none). It applies to every order. */
+const minOrderOf = (p) => (p && byId(state.priceCategories, p.priceCategoryId)?.minOrder) || 0;
+/** How much is missing to the minimum order (0 when it is reached). */
+const minOrderGap = (p, gross) => Math.max(0, minOrderOf(p) - gross);
+/** Products of the partner's group with an active promotion now, the biggest discount first. */
+function promoProducts(p, at = Date.now()) {
+  if (!state.modules.promotions || !p) return [];
+  return state.products
+    .filter((pr) => pr.active && pr.variants.some((v) => inStock(v)))
+    .map((pr) => ({ pr, promo: activePromoFor(pr, p.priceCategoryId, at) }))
+    .filter((x) => x.promo)
+    .sort((a, b) => b.promo.percent - a.promo.percent);
+}
+
 // ---- store.js
 /* Persistence (localStorage), toasts, notifications, audit log. */
 
@@ -1712,6 +1822,20 @@ function saveState() {
   }, 120);
 }
 
+// A product page opened in another tab adds to the same draft: every tab follows the latest saved state
+// (the event comes only from other tabs).
+window.addEventListener('storage', (e) => {
+  if (e.key !== STORAGE_KEY || !e.newValue) return;
+  try {
+    const s = JSON.parse(e.newValue);
+    if (!s || s.v !== SCHEMA) return;
+    state = s;
+    render();
+  } catch {
+    /* ignore a half-written value */
+  }
+});
+
 function resetDemo() {
   const lang = state.lang;
   const view = state.view;
@@ -1744,7 +1868,10 @@ function refreshDates() {
     if (o.deliveryDate) o.deliveryDate = calcDelivery(byId(state.partners, o.partnerId), o.createdAt);
     if (o.status === 'approved' && o.deliveryDate < today) o.status = 'delivered';
   }
-  state.partners.forEach((p) => (p.createdAt = shift(p.createdAt)));
+  state.partners.forEach((p) => {
+    p.createdAt = shift(p.createdAt);
+    p.lastLogin = shift(p.lastLogin);
+  });
   state.promotions.forEach((p) => {
     p.from = shift(p.from);
     p.to = shift(p.to);
@@ -1765,6 +1892,30 @@ function commit() {
 }
 
 const currentAdmin = () => byId(state.staff, state.session.adminId) || state.staff[0];
+
+/* ---------- Rights of the signed-in staff member: none / view / edit per section of the admin panel ---------- */
+const roleOf = (s = currentAdmin()) => byId(state.roles, s.roleId);
+const permLevel = (sec, s = currentAdmin()) => roleOf(s)?.perms[sec] || 'none';
+const canView = (sec) => permLevel(sec) !== 'none';
+const canEdit = (sec) => permLevel(sec) === 'edit';
+// Actions that change data, by section. With "view" only, the page is shown but these are refused.
+const WRITE_ACTIONS = {
+  orders: ['orderQty', 'orderPrice', 'orderRemoveLine', 'addLineProduct', 'addLineConfirm', 'orderAddLine', 'orderDelivery', 'openNewOrder', 'newOrderCreate', 'saveAsNew', 'openApprove', 'approveConfirm', 'openReject', 'rejectConfirm', 'markDelivered', 'openItemNoteNew', 'openItemNoteEdit', 'itemNoteSave', 'openOrderNoteNew', 'openOrderNoteEdit', 'orderNoteSave', 'orderNoteToggle'],
+  partners: ['regApprove', 'regReject', 'openNewPartner', 'savePartner', 'openImport', 'importFile', 'importConfirm', 'userInvite', 'userAccess'],
+  products: ['pdLabel', 'pdAddVariant', 'pdDelVariant', 'pdImg', 'pdUpload', 'pdSave', 'availToggle'],
+  pricing: ['plSet', 'pgSet', 'pgMin', 'pgAdd', 'pgDel', 'qdTier', 'qdAddTier', 'qdDelTier', 'qdToggle', 'qdDel', 'qdAdd', 'promoNew', 'promoEdit', 'promoSave', 'promoToggle', 'promoDel'],
+  settings: ['companySet', 'companyPrices', 'unitSet', 'unitFrac', 'unitAdd', 'unitDel', 'notifySet', 'notifySwitch'],
+  users: ['staffRole', 'staffStatus', 'staffPassword', 'staffUnlock', 'permSet', 'staffInvite', 'staffInviteSave', 'roleAdd', 'roleSave', 'roleDel'],
+};
+const ACTION_SECTION = Object.fromEntries(Object.entries(WRITE_ACTIONS).flatMap(([sec, names]) => names.map((n) => [n, sec])));
+/** In the admin panel, an action that changes a section the staff member may not edit is refused with a message. */
+function refusedAction(name) {
+  if (state.view !== 'admin') return false;
+  const sec = ACTION_SECTION[name];
+  if (!sec || canEdit(sec)) return false;
+  toast(tr('Ролята Ви дава само преглед в този раздел. Правата се дават от администратор в „Потребители“.', 'Your role only lets you view this section. An administrator grants rights in “Users”.'), 'warn');
+  return true;
+}
 const currentPartner = () => byId(state.partners, state.session.partnerId) || state.partners.find((p) => p.status === 'active');
 
 function audit(text) {
@@ -1836,10 +1987,13 @@ const STATUS = {
 };
 const statusBadge = (s) => badge(STATUS[s].label(), STATUS[s].tone, true);
 
-function labelBadges(product) {
+/** The product's labels; with an active promotion for the partner's group the label „Промо“ comes first. */
+function labelBadges(product, promo = null) {
   const map = { new: ['green', tr('Ново', 'New')], top: ['slate', tr('Топ', 'Top')], promo: ['amber', tr('Промо', 'Promo')] };
-  return (product.labels || []).filter((l) => map[l]).map((l) => badge(map[l][1], map[l][0])).join(' ');
+  const own = (product.labels || []).filter((l) => map[l] && !(promo && l === 'promo')).map((l) => badge(map[l][1], map[l][0]));
+  return [...(promo ? [promoBadge(promo)] : []), ...own].join(' ');
 }
+const promoBadge = (promo) => `<span class="badge b-promo">${esc(tr('Промо', 'Promo'))} −${esc(num(promo.percent, 2))}%</span>`;
 
 function pageHead(title, sub, actions = '') {
   return `<div class="page-head"><div><h1>${esc(title)}</h1>${sub ? `<div class="subtitle">${sub}</div>` : ''}</div><div class="row wrap no-print">${actions}</div></div>`;
@@ -1896,6 +2050,27 @@ function switchEl(checked, attrs, label = '') {
 
 const productImage = (p) => (p && p.images && p.images[0] ? p.images[0].src : productArt('cheese'));
 const thumb = (p, size = '') => `<img class="thumb ${size}" src="${productImage(p)}" alt="">`;
+// The product page of the partner portal (opens in a new tab from the quick order).
+const productHref = (p) => `#/partner/product/${p.id}`;
+/** A thumbnail that opens a bigger image of the product on the spot. */
+const zoomThumb = (p, size = '') =>
+  `<button type="button" class="thumb-btn" data-action="zoomImage" data-id="${p.id}" title="${esc(tr('По-голяма снимка', 'Bigger image'))}" aria-label="${esc(tr('По-голяма снимка', 'Bigger image'))}">${thumb(p, size)}<span class="zoom-ic">${ic('zoom', 12)}</span></button>`;
+ACTIONS.zoomImage = (d) => openModal('imageZoom', { productId: d.id });
+MODALS.imageZoom = () => {
+  const pr = byId(state.products, ui.modal.productId);
+  const onPage = parseRoute().parts[1] === 'product';
+  return {
+    title: loc(pr.name),
+    sub: esc(loc(byId(state.categories, pr.categoryId)?.name)),
+    size: 'lg',
+    body: `<img class="zoom-img" src="${productImage(pr)}" alt="${esc(loc(pr.name))}">`,
+    foot: `${btn(tr('Затвори', 'Close'), { action: 'closeModal' })}${
+      state.view === 'partner' && !onPage
+        ? `<a class="btn btn-primary" href="${productHref(pr)}" target="_blank" rel="noopener">${ic('external', 16)}<span>${esc(tr('Детайли за продукта', 'Product details'))}</span></a>`
+        : ''
+    }`,
+  };
+};
 
 function logoMark(theme = state.theme, size = 18) {
   return theme.logo ? `<img src="${theme.logo}" alt="">` : ic('leaf', size);
@@ -2277,7 +2452,8 @@ function historyTimeline(items, { partnerView = false } = {}) {
 
 function priceChips(pr, l) {
   if (l.override) return badge(tr('Ръчна цена', 'Manual price'), 'amber');
-  return pr.tier ? badge(`${tr('Количество', 'Quantity')} −${num(pr.tier.percent, 2)}%`, 'green') : '';
+  const promo = pr.promo && pr.listUnit !== l.unit ? promoBadge(pr.promo) : '';
+  return `${promo}${pr.tier ? badge(`${tr('Количество', 'Quantity')} −${num(pr.tier.percent, 2)}%`, 'green') : ''}`;
 }
 
 function pageOrderDetail(id) {
@@ -2287,6 +2463,9 @@ function pageOrderDetail(id) {
   const editable = EDITABLE.has(o.status);
   const t = orderTotals(o);
   const weight = contentSummaryText(o.lines);
+  // An order entered by staff is saved or confirmed only once it reaches the minimum order of the price group.
+  const gap = o.status === 'draft' ? minOrderGap(p, t.gross) : 0;
+  const draftLocked = !o.lines.length || gap > 0;
 
   const lines = o.lines
     .map((l) => {
@@ -2316,7 +2495,7 @@ function pageOrderDetail(id) {
   const receiptBtn = state.modules.documents && o.receiptNumber ? btn(tr('Стокова разписка', 'Delivery note'), { action: 'showReceipt', data: { id: o.id }, icon: 'file' }) : btn(tr('Печат', 'Print'), { action: 'printPage', icon: 'printer' });
   const fileBtns = `${btn(tr('Excel', 'Excel'), { action: 'orderXlsx', data: { id: o.id }, icon: 'download', title: tr('Изтегли поръчката в Excel', 'Download the order as Excel') })}${btn(tr('Сподели', 'Share'), { action: 'openShareFile', data: { kind: 'order-any', id: o.id }, icon: 'message', title: tr('Сподели стоковата разписка (PDF) или поръчката (Excel) с линк', 'Share the delivery note (PDF) or the order (Excel) with a link') })}`;
   const actions = {
-    draft: `${btn(tr('Запази като нова поръчка', 'Save as a new order'), { action: 'saveAsNew', data: { id: o.id }, icon: 'save', disabled: !o.lines.length })}${btn(tr('Потвърди поръчката', 'Confirm order'), { action: 'openApprove', data: { id: o.id }, icon: 'check', variant: 'primary', disabled: !o.lines.length })}`,
+    draft: `${btn(tr('Запази като нова поръчка', 'Save as a new order'), { action: 'saveAsNew', data: { id: o.id }, icon: 'save', disabled: draftLocked })}${btn(tr('Потвърди поръчката', 'Confirm order'), { action: 'openApprove', data: { id: o.id }, icon: 'check', variant: 'primary', disabled: draftLocked })}`,
     pending: btn(tr('Потвърди поръчката', 'Confirm order'), { action: 'openApprove', data: { id: o.id }, icon: 'check', variant: 'primary' }),
     approved: `${fileBtns}${receiptBtn}${btn(tr('Маркирай като изпълнена', 'Mark as fulfilled'), { action: 'markDelivered', data: { id: o.id }, icon: 'truck', variant: 'primary' })}`,
     delivered: `${fileBtns}${receiptBtn}`,
@@ -2346,6 +2525,7 @@ function pageOrderDetail(id) {
     ${pageHead(`${tr('Поръчка', 'Order')} №${o.number}`, `${statusBadge(o.status)} <span class="muted">· ${tr('създадена', 'created')} ${esc(fmtDateTime(o.createdAt))} (${esc(timeAgo(o.createdAt))})${o.createdBy ? ` · ${tr('въведена от', 'entered by')} ${esc(o.createdBy)}` : ''}</span>`, actions)}
     ${orderNotesAlert(o)}
     ${callout ? `<div class="callout mb-4">${ic('info', 16)}<div>${callout}</div></div>` : ''}
+    ${gap > 0 ? `<div class="callout amber mb-4">${ic('alert', 16)}<div>${tr(`Минималната поръчка за ценовата група „${esc(groupName(p.priceCategoryId))}“ е ${money(minOrderOf(p))} с ДДС. Добавете още <b>${money(gap)}</b> — дотогава поръчката не може да се запази или потвърди.`, `The minimum order of the price group “${esc(groupName(p.priceCategoryId))}” is ${money(minOrderOf(p))} incl. VAT. Add <b>${money(gap)}</b> more — until then the order cannot be saved or confirmed.`)}</div></div>` : ''}
     <div class="grid g-main-wide">
       <div class="stack">
         <div class="card">
@@ -2574,8 +2754,16 @@ ACTIONS.newOrderCreate = () => {
 };
 
 /* An order entered by the admin becomes a "new order" (the partner gets an email) or is confirmed directly. */
+/** The minimum order of the price group also applies to an order entered by staff. */
+function belowMinOrder(o) {
+  const p = byId(state.partners, o.partnerId);
+  const gap = o.status === 'draft' ? minOrderGap(p, orderTotals(o).gross) : 0;
+  if (gap > 0) toast(tr(`Минималната поръчка е ${money(minOrderOf(p))} с ДДС. Добавете още ${money(gap)}.`, `The minimum order is ${money(minOrderOf(p))} incl. VAT. Add ${money(gap)} more.`), 'warn');
+  return gap > 0;
+}
 ACTIONS.saveAsNew = (d) => {
   const o = byId(state.orders, d.id);
+  if (belowMinOrder(o)) return;
   const p = byId(state.partners, o.partnerId);
   o.status = 'pending';
   logEdit(o, 'created', bi('Записана като нова поръчка', 'Saved as a new order'));
@@ -2590,6 +2778,7 @@ ACTIONS.saveAsNew = (d) => {
 /* ---------- Confirm (status „Потвърдена“) / fulfil (status „Изпълнена“) ---------- */
 ACTIONS.openApprove = (d) => {
   const o = byId(state.orders, d.id);
+  if (belowMinOrder(o)) return;
   openModal('approve', { orderId: o.id }, { date: isoDay(o.deliveryDate), email: state.notify.partnerOnApprove });
 };
 function stockProblems(o) {
@@ -3372,20 +3561,22 @@ ACTIONS.availToggle = (d, el) => {
 };
 
 // ---- admin-pricing.js
-/* Admin: price list (an individual price per product for each price group, Р22), price groups,
-   quantity discounts by the product's total content (A22), price check. Promotions are a module that is
-   off for this client (Р24), so they are not shown. */
+/* Admin: price list (an individual price per product for each price group, Р22), price groups with their minimum
+   order, promotions (a % off the group's price for a period; module), quantity discounts by the product's total
+   content (A22, module off here), price check. */
 
 function pagePricing() {
   let t = ui.pricingTab === 'categories' ? 'list' : ui.pricingTab;
   if (t === 'quantity' && !state.modules.quantityDiscounts) t = 'list';
-  const body = { list: pricingList, groups: pricingGroups, quantity: pricingQuantity, calc: pricingCalc }[t]();
+  if (t === 'promos' && !state.modules.promotions) t = 'list';
+  const body = { list: pricingList, groups: pricingGroups, promos: pricingPromos, quantity: pricingQuantity, calc: pricingCalc }[t]();
   return `
     ${pageHead(tr('Цени', 'Prices'), tr('Всяка ценова група има собствена цена за всеки продукт. Партньорите виждат цените на своята група, с ДДС.', 'Each price group has its own price for every product. Partners see the prices of their group, with VAT.'))}
     ${tabs(
       [
         { id: 'list', label: tr('Ценова листа', 'Price list'), icon: 'file' },
         { id: 'groups', label: tr('Ценови групи', 'Price groups'), icon: 'users', count: state.priceCategories.length },
+        ...(state.modules.promotions ? [{ id: 'promos', label: tr('Промоции', 'Promotions'), icon: 'tag', count: state.promotions.filter((x) => promoStatus(x) === 'active').length }] : []),
         ...(state.modules.quantityDiscounts ? [{ id: 'quantity', label: tr('Отстъпки за количество', 'Quantity discounts'), icon: 'scale' }] : []),
         { id: 'calc', label: tr('Проверка на цена', 'Price check'), icon: 'calculator' },
       ],
@@ -3468,6 +3659,7 @@ function pricingGroups() {
             ? `<div class="stack-sm" style="max-width:320px"><div class="row"><span class="lang-tag">BG</span><input class="input sm" value="${esc(c.name.bg)}" data-onchange="pgSet" data-id="${c.id}" data-key="bg"></div><div class="row"><span class="lang-tag">EN</span><input class="input sm" value="${esc(c.name.en)}" data-onchange="pgSet" data-id="${c.id}" data-key="en"></div></div>`
             : `<input class="input sm" style="max-width:320px" value="${esc(c.name.bg)}" data-onchange="pgSet" data-id="${c.id}" data-key="bg">`
         }</td>
+        <td class="right"><div class="input-suffix" style="width:120px;margin-left:auto"><input class="input sm num-in" value="${c.minOrder ? esc(moneyInput(c.minOrder)) : ''}" placeholder="—" data-onchange="pgMin" data-id="${c.id}" aria-label="${esc(tr('Минимална поръчка с ДДС', 'Minimum order incl. VAT'))}"><span>€</span></div></td>
         <td class="right num">${n}</td>
         <td class="right">${btn('', { action: 'pgDel', data: { id: c.id }, icon: 'trash', variant: 'ghost', size: 'sm', disabled: n > 0, title: n > 0 ? tr('Има партньори в тази група', 'Partners use this group') : tr('Изтрий', 'Delete') })}</td>
       </tr>`;
@@ -3475,11 +3667,11 @@ function pricingGroups() {
     .join('');
   return card(
     tr('Ценови групи', 'Price groups'),
-    `<div class="table-wrap"><table class="table"><thead><tr><th>${tr('Име', 'Name')}</th><th class="right">${tr('Партньори', 'Partners')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`,
+    `<div class="table-wrap"><table class="table"><thead><tr><th>${tr('Име', 'Name')}</th><th class="right">${tr('Минимална поръчка с ДДС', 'Minimum order incl. VAT')}</th><th class="right">${tr('Партньори', 'Partners')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`,
     {
       flush: true,
       actions: btn(tr('Нова ценова група', 'New price group'), { action: 'pgAdd', icon: 'plus', size: 'sm' }),
-      sub: tr('Всеки партньор е в точно една ценова група. Цените на групата се попълват в „Ценова листа“.', 'Each partner is in exactly one price group. The group’s prices are set in “Price list”.'),
+      sub: tr('Всеки партньор е в точно една ценова група. Цените на групата се попълват в „Ценова листа“. Под минималната поръчка бутонът за изпращане е заключен — и за партньора, и за поръчка, въведена от служител. Празно поле — без минимум.', 'Each partner is in exactly one price group. The group’s prices are set in “Price list”. Below the minimum order the send button stays locked — for the partner and for an order entered by staff. Empty — no minimum.'),
     },
   );
 }
@@ -3488,14 +3680,123 @@ ACTIONS.pgSet = (d, el) => {
   commit();
   toast(tr('Запазено.', 'Saved.'));
 };
+ACTIONS.pgMin = (d, el) => {
+  const c = byId(state.priceCategories, d.id);
+  const raw = el.value.trim();
+  const v = raw ? parseMoney(raw) : 0;
+  if (raw && !(v > 0)) return render();
+  c.minOrder = v;
+  audit(bi(`Минимална поръчка за група „${c.name.bg}“: ${v ? `${moneyInput(v)} €` : 'без минимум'}`, `Minimum order of group “${c.name.en}”: ${v ? `${moneyInput(v)} €` : 'none'}`));
+  commit();
+  toast(tr('Минималната поръчка е запазена. Важи за следващите поръчки.', 'Minimum order saved. It applies to the next orders.'));
+};
 ACTIONS.pgAdd = () => {
-  state.priceCategories.push({ id: uid('pc'), name: bi('Нова ценова група', 'New price group') });
+  state.priceCategories.push({ id: uid('pc'), name: bi('Нова ценова група', 'New price group'), minOrder: 7000 });
   commit();
   toast(tr('Групата е създадена. Попълнете цените ѝ в „Ценова листа“.', 'Group created. Fill in its prices in “Price list”.'));
 };
 ACTIONS.pgDel = (d) => {
   state.priceCategories = state.priceCategories.filter((c) => c.id !== d.id);
   commit();
+};
+
+/* ---------- Promotions: a % off the group's price for a period ---------- */
+const PROMO_STATUS = {
+  active: () => badge(tr('Активна', 'Active'), 'green', true),
+  upcoming: () => badge(tr('Предстояща', 'Upcoming'), 'amber', true),
+  expired: () => badge(tr('Изтекла', 'Expired'), 'slate'),
+  off: () => badge(tr('Спряна', 'Stopped'), 'gray'),
+};
+function pricingPromos() {
+  const order = { active: 0, upcoming: 1, off: 2, expired: 3 };
+  const list = [...state.promotions].sort((a, b) => order[promoStatus(a)] - order[promoStatus(b)] || a.to - b.to);
+  const rows = list
+    .map((pm) => {
+      const target = pm.scope === 'product' ? byId(state.products, pm.targetId) : byId(state.categories, pm.targetId);
+      const groups = pm.priceCategoryIds.length ? pm.priceCategoryIds.map(groupName).join(', ') : tr('Всички ценови групи', 'All price groups');
+      return `<tr>
+        <td><div class="row">${pm.scope === 'product' && target ? thumb(target, 'sm') : `<div class="thumb sm center">${ic('layers', 14)}</div>`}<div><div class="cell-main">${L(pm.name)}</div><div class="cell-sub">${pm.scope === 'product' ? L(target?.name) : `${tr('Категория', 'Category')}: ${L(target?.name)}`}</div></div></div></td>
+        <td class="right num strong">−${esc(num(pm.percent, 2))}%</td>
+        <td class="nowrap">${esc(fmtDate(pm.from))} – ${esc(fmtDate(pm.to))}</td>
+        <td class="small">${esc(groups)}</td>
+        <td>${PROMO_STATUS[promoStatus(pm)]()}</td>
+        <td class="right nowrap"><div class="row" style="justify-content:flex-end">${switchEl(pm.active, `data-onchange="promoToggle" data-id="${pm.id}"`)}${btn('', { action: 'promoEdit', data: { id: pm.id }, icon: 'pencil', variant: 'ghost', size: 'sm', title: tr('Редактирай', 'Edit') })}${btn('', { action: 'promoDel', data: { id: pm.id }, icon: 'trash', variant: 'ghost', size: 'sm', title: tr('Изтрий', 'Delete') })}</div></td>
+      </tr>`;
+    })
+    .join('');
+  return `<div class="callout mb-4">${ic('info', 16)}<div>${tr('Промоцията е отстъпка в % от цената на ценовата група за определен период. Партньорите виждат старата цена задраскана, новата цена и етикет „Промо“ — в карусела на началната си страница, в бързата поръчка и на страницата на продукта. Изпратените поръчки пазят своите цени.', 'A promotion is a % off the price group’s price for a period. Partners see the old price struck through, the new price and the label “Promo” — in the carousel on their start page, in the quick order and on the product page. Submitted orders keep their prices.')}</div></div>
+    ${card(tr('Промоции', 'Promotions'), list.length ? `<div class="table-wrap"><table class="table"><thead><tr><th>${tr('Промоция', 'Promotion')}</th><th class="right">${tr('Отстъпка', 'Discount')}</th><th>${tr('Период', 'Period')}</th><th>${tr('Ценови групи', 'Price groups')}</th><th>${tr('Статус', 'Status')}</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>` : emptyState('tag', tr('Няма промоции', 'No promotions')), {
+      flush: true,
+      actions: btn(tr('Нова промоция', 'New promotion'), { action: 'promoNew', icon: 'plus', size: 'sm', variant: 'primary' }),
+    })}`;
+}
+ACTIONS.promoNew = () => {
+  const today = startOfDay(Date.now());
+  openModal('promo', {}, { id: null, name: '', scope: 'product', targetId: state.products[0].id, percent: '10', from: isoDay(today), to: isoDay(addDays(today, 14)), groups: {} });
+};
+ACTIONS.promoEdit = (d) => {
+  const pm = byId(state.promotions, d.id);
+  openModal('promo', {}, { id: pm.id, name: pm.name.bg, scope: pm.scope, targetId: pm.targetId, percent: num(pm.percent, 2), from: isoDay(pm.from), to: isoDay(pm.to), groups: Object.fromEntries(pm.priceCategoryIds.map((id) => [id, true])) });
+};
+MODALS.promo = () => {
+  const f = ui.f;
+  const targets = f.scope === 'product' ? state.products : state.categories;
+  if (!byId(targets, f.targetId)) f.targetId = targets[0].id;
+  return {
+    title: f.id ? tr('Промоция', 'Promotion') : tr('Нова промоция', 'New promotion'),
+    sub: tr('Отстъпка от цената на ценовата група за периода, включително последния ден.', 'A discount on the price group’s price for the period, the last day included.'),
+    size: 'md',
+    body: `<div class="stack">
+      ${reqField(tr('Име', 'Name'), `<input class="input" autofocus value="${esc(f.name)}" data-bind="ui.f.name" data-oninput="clearFieldErr" data-key="name" placeholder="${esc(tr('напр. Празнична промоция', 'e.g. Holiday promotion'))}">`, 'name')}
+      <div class="grid g-2">
+        ${field(tr('Промоцията е за', 'The promotion is for'), `<select class="select" data-bind="ui.f.scope" data-rerender><option value="product" ${f.scope === 'product' ? 'selected' : ''}>${esc(tr('Продукт', 'A product'))}</option><option value="category" ${f.scope === 'category' ? 'selected' : ''}>${esc(tr('Категория', 'A category'))}</option></select>`)}
+        ${field(f.scope === 'product' ? tr('Продукт', 'Product') : tr('Категория', 'Category'), `<select class="select" data-bind="ui.f.targetId">${options(targets, f.targetId)}</select>`)}
+      </div>
+      <div class="grid g-3">
+        ${reqField(tr('Отстъпка', 'Discount'), `<div class="input-suffix"><input class="input num-in" value="${esc(f.percent)}" data-bind="ui.f.percent" data-oninput="clearFieldErr" data-key="percent"><span>%</span></div>`, 'percent')}
+        ${reqField(tr('От', 'From'), `<input type="date" class="input" value="${esc(f.from)}" data-bind="ui.f.from">`, 'from')}
+        ${reqField(tr('До', 'Until'), `<input type="date" class="input" value="${esc(f.to)}" data-bind="ui.f.to">`, 'to')}
+      </div>
+      ${field(tr('Ценови групи', 'Price groups'), `<div class="row wrap">${state.priceCategories.map((g) => `<label class="check"><input type="checkbox" ${f.groups[g.id] ? 'checked' : ''} data-bind="ui.f.groups.${g.id}"> ${L(g.name)}</label>`).join('')}</div>`, tr('Без отметка — за всички ценови групи.', 'None ticked — for all price groups.'))}
+    </div>`,
+    foot: `${btn(tr('Отказ', 'Cancel'), { action: 'closeModal' })}${btn(tr('Запази', 'Save'), { action: 'promoSave', icon: 'check', variant: 'primary' })}`,
+  };
+};
+ACTIONS.promoSave = () => {
+  const f = ui.f;
+  const percent = parseQty(f.percent);
+  const from = parseIsoDay(f.from);
+  const to = parseIsoDay(f.to);
+  const err = {};
+  if (!String(f.name).trim()) err.name = tr('Въведете име.', 'Enter a name.');
+  if (!(percent > 0 && percent < 100)) err.percent = tr('Между 0 и 100 %.', 'Between 0 and 100 %.');
+  if (!from) err.from = tr('Изберете дата.', 'Choose a date.');
+  if (!to) err.to = tr('Изберете дата.', 'Choose a date.');
+  else if (from && to < from) err.to = tr('Не по-рано от началото.', 'Not before the start.');
+  if (Object.keys(err).length) {
+    ui.fErr = err;
+    return renderModal();
+  }
+  const data = { name: bi(String(f.name).trim(), String(f.name).trim()), scope: f.scope, targetId: f.targetId, percent, from, to, priceCategoryIds: state.priceCategories.filter((g) => f.groups[g.id]).map((g) => g.id) };
+  if (f.id) Object.assign(byId(state.promotions, f.id), data);
+  else state.promotions.unshift({ id: uid('pr'), active: true, ...data });
+  audit(bi(`${f.id ? 'Промени' : 'Създаде'} промоция „${data.name.bg}“ (−${num(percent, 2)}%)`, `${f.id ? 'Changed' : 'Created'} promotion “${data.name.en}” (−${num(percent, 2)}%)`));
+  closeModal();
+  commit();
+  toast(tr('Промоцията е запазена.', 'Promotion saved.'));
+};
+ACTIONS.promoToggle = (d, el) => {
+  const pm = byId(state.promotions, d.id);
+  pm.active = el.checked;
+  audit(bi(`${pm.active ? 'Пусна' : 'Спря'} промоция „${pm.name.bg}“`, `${pm.active ? 'Started' : 'Stopped'} promotion “${pm.name.en}”`));
+  commit();
+};
+ACTIONS.promoDel = (d) => {
+  const pm = byId(state.promotions, d.id);
+  state.promotions = state.promotions.filter((x) => x.id !== d.id);
+  audit(bi(`Изтри промоция „${pm.name.bg}“`, `Deleted promotion “${pm.name.en}”`));
+  commit();
+  toast(tr('Промоцията е изтрита. Изпратените поръчки пазят своите цени.', 'Promotion deleted. Submitted orders keep their prices.'));
 };
 
 /* ---------- Quantity discounts (by the product's total content) ---------- */
@@ -3572,6 +3873,11 @@ function pricingCalc() {
   const weight = perContent(variant);
   const step = (icon, title, sub, value, muted = false) =>
     `<div class="list-item"><div class="tl-dot ${muted ? 'slate' : ''}">${ic(icon, 13)}</div><div class="grow"><div class="cell-main ${muted ? 'muted' : ''}">${title}</div>${sub ? `<div class="cell-sub">${sub}</div>` : ''}</div><div class="num strong ${muted ? 'muted' : ''}">${value}</div></div>`;
+  const promoStep = state.modules.promotions
+    ? pr.promo
+      ? step('tag', `${tr('Промоция', 'Promotion')} „${esc(loc(pr.promo.name))}“ −${num(pr.promo.percent, 2)}%`, `${tr('до', 'until')} ${esc(fmtDate(pr.promo.to))}`, `${money(Math.round(pr.list * (1 - pr.promo.percent / 100)))} / ${esc(unitAbbr(pr.basisUnitId))}`)
+      : step('tag', tr('Промоция', 'Promotion'), tr('няма за тази група днес', 'none for this group today'), '—', true)
+    : '';
   const tierStep = state.modules.quantityDiscounts
     ? pr.tier
       ? step('scale', `${tr('Отстъпка за количество', 'Quantity discount')} −${num(pr.tier.percent, 2)}%`, '', money(pr.perBasis))
@@ -3580,6 +3886,7 @@ function pricingCalc() {
   return `<div class="grid g-main">
     ${card(tr('Как се образува цената', 'How the price is built'), `
       ${step('file', `${tr('Цена от ценовата листа', 'Price-list price')} — „${esc(groupName(c.catId))}“`, `${L(product.name)}${weight ? ` · ${tr('цена за кг', 'price per kg')}` : ''}`, `${money(pr.list)} / ${esc(unitAbbr(pr.basisUnitId))}`)}
+      ${promoStep}
       ${tierStep}
       ${weight ? step('scale', `${tr('Разфасовка', 'Pack size')} ${L(variant.name)}`, tr(`цената за брой = цената за кг × приблизителното тегло (${fmtContent(variant.content.qty, variant.content.unitId)})`, `price per piece = price per kg × approximate weight (${fmtContent(variant.content.qty, variant.content.unitId)})`), `${money(pr.unit)} / ${esc(u)}`) : ''}
       <div class="card-foot"><div class="totals">
@@ -4033,18 +4340,18 @@ ACTIONS.themePublish = () => {
 };
 
 // ---- admin-settings.js
-/* Admin: settings — company & delivery note, units, staff & roles, notifications, audit log. */
+/* Admin: settings — company & delivery note, units, notifications, audit log. Staff, roles and rights are on the
+   Users page (admin-users.js). */
 
 function pageSettings() {
   const t = ui.settingsTab;
-  const body = { company: settingsCompany, units: settingsUnits, staff: settingsStaff, notify: settingsNotify, audit: settingsAudit }[t]();
+  const body = ({ company: settingsCompany, units: settingsUnits, notify: settingsNotify, audit: settingsAudit }[t] || settingsCompany)();
   return `
-    ${pageHead(tr('Настройки', 'Settings'), tr('Данните на Вашата фирма, мерните единици, служителите и правата им. Настройките на модулите се задават от нас в конфигурацията на системата.', 'Your company data, units, staff and their permissions. Module settings are set by us in the system configuration.'))}
+    ${pageHead(tr('Настройки', 'Settings'), tr('Данните на Вашата фирма, мерните единици, известията и одит логът. Служителите и правата им са в „Потребители“. Настройките на модулите се задават от нас в конфигурацията на системата.', 'Your company data, units, notifications and the audit log. Staff and their rights are under “Users”. Module settings are set by us in the system configuration.'))}
     ${tabs(
       [
         { id: 'company', label: state.modules.documents ? tr('Фирма и стокова разписка', 'Company & delivery note') : tr('Фирма', 'Company'), icon: 'building' },
         { id: 'units', label: tr('Мерни единици', 'Units'), icon: 'ruler' },
-        { id: 'staff', label: tr('Служители и права', 'Staff & permissions'), icon: 'shield' },
         { id: 'notify', label: tr('Известия', 'Notifications'), icon: 'bell' },
         { id: 'audit', label: tr('Одит лог', 'Audit log'), icon: 'history' },
       ],
@@ -4135,72 +4442,6 @@ ACTIONS.unitDel = (d) => {
   commit();
 };
 
-/* ---------- Staff & roles ---------- */
-function settingsStaff() {
-  const staff = state.staff
-    .map(
-      (s) => `<tr><td><div class="row"><div class="avatar">${esc(initials(s.name))}</div><div><div class="cell-main">${esc(s.name)}</div><div class="cell-sub">${esc(s.email)}</div></div></div></td>
-      <td><select class="select sm" style="width:180px" data-onchange="staffRole" data-id="${s.id}" ${s.id === 's1' ? 'disabled' : ''}>${options(state.roles, s.roleId)}</select></td>
-      <td>${s.twoFa ? badge(tr('2FA включена', '2FA on'), 'green') : badge(tr('Без 2FA', 'No 2FA'), 'amber')}</td>
-      <td class="muted">${s.lastLogin ? esc(timeAgo(s.lastLogin)) : tr('Поканен', 'Invited')}</td></tr>`,
-    )
-    .join('');
-  const levels = [
-    ['none', tr('Няма', 'None')],
-    ['view', tr('Преглед', 'View')],
-    ['edit', tr('Редакция', 'Edit')],
-  ];
-  const matrix = PERM_SECTIONS.map(
-    (sec) =>
-      `<tr><td class="strong">${L(sec.name)}</td>${state.roles
-        .map(
-          (r) =>
-            `<td><select class="select sm" style="width:118px;margin:0 auto" data-onchange="permSet" data-role="${r.id}" data-sec="${sec.id}" ${r.locked ? 'disabled' : ''}>${levels.map(([k, l]) => `<option value="${k}" ${r.perms[sec.id] === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></td>`,
-        )
-        .join('')}</tr>`,
-  ).join('');
-  return `<div class="stack">
-    ${card(tr('Служители', 'Staff'), `<div class="table-wrap"><table class="table"><thead><tr><th>${tr('Служител', 'Staff member')}</th><th>${tr('Роля', 'Role')}</th><th>${tr('Защита', 'Security')}</th><th>${tr('Последен вход', 'Last sign-in')}</th></tr></thead><tbody>${staff}</tbody></table></div>`, {
-      flush: true,
-      actions: btn(tr('Покани служител', 'Invite staff'), { action: 'staffInvite', icon: 'userPlus', size: 'sm', variant: 'primary' }),
-    })}
-    ${card(tr('Роли и права по секции', 'Roles and permissions by section'), `<div class="table-wrap"><table class="table perm-table compact"><thead><tr><th>${tr('Секция', 'Section')}</th>${state.roles.map((r) => `<th>${L(r.name)}${r.locked ? ` ${ic('lock', 12)}` : ''}</th>`).join('')}</tr></thead><tbody>${matrix}</tbody></table></div>`, {
-      flush: true,
-      sub: tr('Менюто на всеки служител показва само секциите, до които има достъп. Собственикът има пълни права.', 'Each staff member only sees the sections they can access. The owner has full rights.'),
-    })}
-  </div>`;
-}
-ACTIONS.staffRole = (d, el) => {
-  const s = byId(state.staff, d.id);
-  s.roleId = el.value;
-  audit(bi(`Смени ролята на ${s.name}: ${loc(byId(state.roles, el.value).name)}`, `Changed role of ${s.name}`));
-  commit();
-  toast(tr('Ролята е сменена.', 'Role changed.'));
-};
-ACTIONS.permSet = (d, el) => {
-  const r = byId(state.roles, d.role);
-  r.perms[d.sec] = el.value;
-  audit(bi(`Промени правата на роля „${r.name.bg}“`, `Changed permissions of role “${r.name.en}”`));
-  commit();
-};
-ACTIONS.staffInvite = () => openModal('staffInvite', {}, { name: '', email: '', roleId: 'r-orders' });
-MODALS.staffInvite = () => ({
-  title: tr('Покана за служител', 'Invite a staff member'),
-  sub: tr('Служителят получава имейл, задава парола и двуфакторна защита.', 'The staff member gets an email to set a password and two-factor authentication.'),
-  body: `<div class="stack">${field(tr('Име', 'Name'), `<input class="input" autofocus value="${esc(ui.f.name)}" data-bind="ui.f.name">`)}${field(tr('Имейл', 'Email'), `<input class="input" type="email" value="${esc(ui.f.email)}" data-bind="ui.f.email">`)}${field(tr('Роля', 'Role'), `<select class="select" data-bind="ui.f.roleId">${options(state.roles, ui.f.roleId)}</select>`)}</div>`,
-  foot: `${btn(tr('Отказ', 'Cancel'), { action: 'closeModal' })}${btn(tr('Изпрати покана', 'Send invitation'), { action: 'staffInviteSave', icon: 'mail', variant: 'primary' })}`,
-});
-ACTIONS.staffInviteSave = () => {
-  const f = ui.f;
-  if (!f.name.trim() || !f.email.trim()) return toast(tr('Попълнете име и имейл.', 'Fill in name and email.'), 'warn');
-  state.staff.push({ id: uid('s'), name: f.name.trim(), email: f.email.trim(), roleId: f.roleId, twoFa: false, lastLogin: null });
-  audit(bi(`Покани служител ${f.name.trim()}`, `Invited staff member ${f.name.trim()}`));
-  const email = f.email.trim();
-  closeModal();
-  commit();
-  toast(tr(`До ${email}: покана за достъп до админ панела.`, `To ${email}: invitation to the admin panel.`), 'email');
-};
-
 /* ---------- Notifications ---------- */
 function settingsNotify() {
   const n = state.notify;
@@ -4243,6 +4484,226 @@ function settingsAudit() {
   });
 }
 
+// ---- admin-users.js
+/* Admin: users — everybody who signs in, in one place: the customers' accounts (each shop signs in with its own
+   email) and the staff by role, plus the roles and their rights. The two kinds of accounts stay separate (own
+   sign-in and sessions); this page only shows them together. Roles are the client's data: Администратор is built in
+   (every right, also the rights of modules enabled later), Мениджър is a ready role the admin may change, and the
+   admin adds roles of their own. Only staff with the right „Потребители и права“ see this page. */
+
+function pageUsers() {
+  let t = ui.usersTab || 'partners';
+  if (t !== 'partners' && t !== 'roles' && !byId(state.roles, t)) t = 'partners';
+  const items = [
+    { id: 'partners', label: tr('Клиенти', 'Customers'), icon: 'building', count: state.partners.filter((p) => p.status === 'active' || p.status === 'blocked').length },
+    ...state.roles.map((r) => ({ id: r.id, label: loc(r.name), icon: r.locked ? 'shield' : 'userCheck', count: state.staff.filter((s) => s.roleId === r.id).length })),
+    { id: 'roles', label: tr('Роли и права', 'Roles & rights'), icon: 'lock' },
+  ];
+  const body = t === 'partners' ? usersPartners() : t === 'roles' ? usersRoles() : usersStaff(byId(state.roles, t));
+  return `
+    ${pageHead(tr('Потребители', 'Users'), tr('Всички, които влизат в системата: клиентите (магазините), служителите по роли и правата на всяка роля.', 'Everybody who signs in: the customers (shops), the staff by role and the rights of each role.'), btn(tr('Нов служител', 'New staff member'), { action: 'staffInvite', data: { role: byId(state.roles, t) ? t : '' }, icon: 'userPlus', variant: 'primary' }))}
+    ${tabs(items, t, 'usersTab')}
+    ${body}`;
+}
+ACTIONS.usersTab = (d) => {
+  ui.usersTab = d.id;
+  render();
+};
+
+/* ---------- Customers: the sign-in accounts of the shops ---------- */
+function usersPartners() {
+  const q = (ui.usersQ || '').trim().toLowerCase();
+  const list = state.partners.filter((p) => (p.status === 'active' || p.status === 'blocked') && (!q || `${p.name} ${p.email} ${p.contact}`.toLowerCase().includes(q)));
+  const rows = list
+    .map((p) => {
+      const access = p.status === 'blocked' ? badge(tr('Спрян достъп', 'Access disabled'), 'red') : p.lastLogin ? badge(tr('Активен', 'Active'), 'green', true) : badge(tr('Поканен', 'Invited'), 'amber');
+      return `<tr>
+        <td><div class="cell-main">${esc(p.name)}</div><div class="cell-sub">${esc(p.contact)}</div></td>
+        <td>${esc(p.email)}</td>
+        <td>${esc(groupName(p.priceCategoryId))}</td>
+        <td>${access}</td>
+        <td class="muted nowrap">${p.lastLogin ? esc(timeAgo(p.lastLogin)) : tr('още не е влизал', 'not signed in yet')}</td>
+        <td class="right nowrap"><div class="row" style="justify-content:flex-end">
+          ${!p.lastLogin && p.status !== 'blocked' ? btn(tr('Нова покана', 'New invitation'), { action: 'userInvite', data: { id: p.id }, icon: 'mail', size: 'sm', variant: 'ghost' }) : ''}
+          ${btn(p.status === 'blocked' ? tr('Пусни достъпа', 'Enable access') : tr('Спри достъпа', 'Disable access'), { action: 'userAccess', data: { id: p.id }, icon: p.status === 'blocked' ? 'check' : 'lock', size: 'sm', variant: 'ghost' })}
+          ${btn('', { action: 'openPartner', data: { id: p.id }, icon: 'pencil', size: 'sm', variant: 'ghost', title: tr('Профил на клиента', 'Customer profile') })}
+        </div></td>
+      </tr>`;
+    })
+    .join('');
+  return `<div class="callout mb-4">${ic('info', 16)}<div>${tr('Всеки магазин влиза със своя имейл. Данните на фирмата, ценовата група и графикът се редактират в „Партньори“; тук е достъпът: покана, спиране и пускане на достъпа. Нови клиенти се създават в „Партньори“.', 'Each shop signs in with its own email. Company data, price group and schedule are edited under “Partners”; here is the access: invitation, disabling and enabling. New customers are created under “Partners”.')}</div></div>
+    <div class="row mb-3"><div class="input-group" style="width:300px">${ic('search', 16)}<input class="input" placeholder="${esc(tr('Търсене по име или имейл…', 'Search by name or email…'))}" value="${esc(ui.usersQ || '')}" data-bind="ui.usersQ" data-rerender data-fk="users-q"></div></div>
+    <div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>${tr('Клиент', 'Customer')}</th><th>${tr('Имейл за вход', 'Sign-in email')}</th><th>${tr('Ценова група', 'Price group')}</th><th>${tr('Достъп', 'Access')}</th><th>${tr('Последен вход', 'Last sign-in')}</th><th></th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="6">${emptyState('search', tr('Няма намерени клиенти', 'No customers found'))}</td></tr>`}</tbody></table></div></div>`;
+}
+ACTIONS.userInvite = (d) => {
+  const p = byId(state.partners, d.id);
+  audit(bi(`Изпрати нова покана до ${p.name}`, `Sent a new invitation to ${p.name}`));
+  commit();
+  toast(tr(`До ${p.email}: покана за вход в портала за поръчки.`, `To ${p.email}: invitation to the ordering portal.`), 'email');
+};
+ACTIONS.userAccess = (d) => {
+  const p = byId(state.partners, d.id);
+  p.status = p.status === 'blocked' ? 'active' : 'blocked';
+  // A disabled account is signed out at once.
+  if (p.status === 'blocked' && state.session.partnerId === p.id) state.session.loggedIn = false;
+  audit(bi(`${p.status === 'blocked' ? 'Спря' : 'Пусна'} достъпа на ${p.name}`, `${p.status === 'blocked' ? 'Disabled' : 'Enabled'} access of ${p.name}`));
+  commit();
+  toast(p.status === 'blocked' ? tr('Достъпът е спрян. Клиентът вече не може да влиза.', 'Access disabled. The customer can no longer sign in.') : tr('Достъпът е пуснат.', 'Access enabled.'));
+};
+
+/* ---------- Staff of one role ---------- */
+function rightsSummary(r) {
+  const by = (lvl) => PERM_SECTIONS.filter((sec) => (r.perms[sec.id] || 'none') === lvl).map((sec) => loc(sec.name));
+  const part = (label, names) => (names.length ? `<div><span class="muted">${label}:</span> ${esc(names.join(', '))}</div>` : '');
+  return `${part(tr('Редакция', 'Edit'), by('edit'))}${part(tr('Само преглед', 'View only'), by('view'))}${part(tr('Без достъп', 'No access'), by('none'))}`;
+}
+function usersStaff(r) {
+  const me = currentAdmin();
+  const list = state.staff.filter((s) => s.roleId === r.id);
+  const rows = list
+    .map((s) => {
+      const fixed = s.owner || s.id === me.id;
+      const why = s.owner ? tr('Първият администратор се променя само от нас.', 'The first administrator is changed only by us.') : tr('Собствения си акаунт не променяте оттук.', 'You do not change your own account here.');
+      return `<tr class="${s.active === false ? 'muted' : ''}">
+        <td><div class="row"><div class="avatar">${esc(initials(s.name))}</div><div><div class="cell-main">${esc(s.name)}${s.id === me.id ? ` ${badge(tr('Вие', 'You'), 'green')}` : ''}${s.owner ? ` ${badge(tr('Първи администратор', 'First administrator'), 'slate')}` : ''}</div><div class="cell-sub">${esc(s.email)}</div></div></div></td>
+        <td><select class="select sm" style="width:170px" data-onchange="staffRole" data-id="${s.id}" ${fixed ? `disabled title="${esc(why)}"` : ''}>${options(state.roles, s.roleId)}</select></td>
+        <td>${s.twoFa ? badge(tr('2FA включена', '2FA on'), 'green') : badge(tr('Без 2FA', 'No 2FA'), 'amber')}</td>
+        <td>${s.active === false ? badge(tr('Изключен', 'Disabled'), 'red') : s.lastLogin ? badge(tr('Активен', 'Active'), 'green', true) : badge(tr('Поканен', 'Invited'), 'amber')}</td>
+        <td class="muted nowrap">${s.lastLogin ? esc(timeAgo(s.lastLogin)) : '—'}</td>
+        <td class="right nowrap"><div class="row" style="justify-content:flex-end">
+          ${btn(tr('Нова парола', 'New password'), { action: 'staffPassword', data: { id: s.id }, icon: 'mail', size: 'sm', variant: 'ghost', disabled: fixed, title: fixed ? why : '' })}
+          ${btn(s.active === false ? tr('Включи', 'Enable') : tr('Изключи', 'Disable'), { action: 'staffStatus', data: { id: s.id }, icon: s.active === false ? 'check' : 'lock', size: 'sm', variant: 'ghost', disabled: fixed, title: fixed ? why : '' })}
+        </div></td>
+      </tr>`;
+    })
+    .join('');
+  const about = r.locked
+    ? tr('Пълни права, включително потребителите и правата на ролите. Получава автоматично и правата на модулите, които се включат по-късно. Администратор може да направи и друг служител администратор.', 'Full rights, including users and the rights of the roles. Automatically gets the rights of modules enabled later. An administrator can make another staff member an administrator too.')
+    : tr('Правата на ролята се променят в „Роли и права“ и важат веднага за всички служители с нея.', 'The rights of the role are changed under “Roles & rights” and apply at once to every staff member with it.');
+  return `<div class="grid g-main-wide">
+    <div class="card"><div class="table-wrap"><table class="table"><thead><tr><th>${tr('Служител', 'Staff member')}</th><th>${tr('Роля', 'Role')}</th><th>${tr('Защита', 'Security')}</th><th>${tr('Статус', 'Status')}</th><th>${tr('Последен вход', 'Last sign-in')}</th><th></th></tr></thead>
+      <tbody>${rows || `<tr><td colspan="6">${emptyState('users', tr('Няма служители с тази роля', 'No staff with this role'))}</td></tr>`}</tbody></table></div></div>
+    ${card(`${tr('Роля', 'Role')} „${loc(r.name)}“`, `<div class="stack-sm small">${rightsSummary(r)}<div class="hint mt-2">${about}</div></div>`)}
+  </div>`;
+}
+ACTIONS.staffRole = (d, el) => {
+  const s = byId(state.staff, d.id);
+  if (s.owner || s.id === currentAdmin().id) return render();
+  s.roleId = el.value;
+  audit(bi(`Смени ролята на ${s.name}: ${byId(state.roles, el.value).name.bg}`, `Changed the role of ${s.name}: ${byId(state.roles, el.value).name.en}`));
+  commit();
+  toast(tr(`${s.name} вече е с роля „${loc(byId(state.roles, el.value).name)}“. Важи от следващото действие.`, `${s.name} now has the role “${loc(byId(state.roles, el.value).name)}”. It applies from the next action.`));
+};
+ACTIONS.staffStatus = (d) => {
+  const s = byId(state.staff, d.id);
+  if (s.owner || s.id === currentAdmin().id) return;
+  s.active = s.active === false;
+  audit(bi(`${s.active ? 'Включи' : 'Изключи'} служител ${s.name}`, `${s.active ? 'Enabled' : 'Disabled'} staff member ${s.name}`));
+  commit();
+  toast(s.active ? tr(`${s.name} отново може да влиза.`, `${s.name} can sign in again.`) : tr(`${s.name} е изключен и излиза от всички устройства.`, `${s.name} is disabled and signed out everywhere.`));
+};
+ACTIONS.staffPassword = (d) => {
+  const s = byId(state.staff, d.id);
+  if (s.owner || s.id === currentAdmin().id) return;
+  audit(bi(`Изпрати линк за нова парола на ${s.name}`, `Sent a new password link to ${s.name}`));
+  commit();
+  toast(tr(`До ${s.email}: линк за нова парола. Старите сесии се затварят.`, `To ${s.email}: a link to set a new password. Old sessions are closed.`), 'email');
+};
+ACTIONS.staffInvite = (d = {}) => openModal('staffInvite', {}, { name: '', email: '', roleId: d.role || 'r-manager' });
+MODALS.staffInvite = () => ({
+  title: tr('Нов служител', 'New staff member'),
+  sub: tr('Служителят получава имейл, задава парола и двуфакторна защита.', 'The staff member gets an email to set a password and two-factor authentication.'),
+  body: `<div class="stack">${reqField(tr('Име', 'Name'), `<input class="input" autofocus value="${esc(ui.f.name)}" data-bind="ui.f.name" data-oninput="clearFieldErr" data-key="name">`, 'name')}${reqField(tr('Имейл', 'Email'), `<input class="input" type="email" value="${esc(ui.f.email)}" data-bind="ui.f.email" data-oninput="clearFieldErr" data-key="email">`, 'email')}${reqField(tr('Роля', 'Role'), `<select class="select" data-bind="ui.f.roleId">${options(state.roles, ui.f.roleId)}</select>`, 'roleId')}</div>`,
+  foot: `${btn(tr('Отказ', 'Cancel'), { action: 'closeModal' })}${btn(tr('Изпрати покана', 'Send invitation'), { action: 'staffInviteSave', icon: 'mail', variant: 'primary' })}`,
+});
+ACTIONS.staffInviteSave = () => {
+  const f = ui.f;
+  const email = String(f.email || '').trim();
+  const err = {};
+  if (!String(f.name || '').trim()) err.name = tr('Въведете име.', 'Enter a name.');
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) err.email = tr('Въведете валиден имейл.', 'Enter a valid email.');
+  else if (state.staff.some((s) => s.email.toLowerCase() === email.toLowerCase())) err.email = tr('Има служител с този имейл.', 'A staff member has this email.');
+  if (Object.keys(err).length) {
+    ui.fErr = err;
+    return renderModal();
+  }
+  state.staff.push({ id: uid('s'), name: f.name.trim(), email, roleId: f.roleId, active: true, twoFa: false, lastLogin: null });
+  audit(bi(`Покани служител ${f.name.trim()} с роля „${byId(state.roles, f.roleId).name.bg}“`, `Invited staff member ${f.name.trim()} as “${byId(state.roles, f.roleId).name.en}”`));
+  ui.usersTab = f.roleId;
+  closeModal();
+  commit();
+  toast(tr(`До ${email}: покана за достъп до админ панела.`, `To ${email}: invitation to the admin panel.`), 'email');
+};
+
+/* ---------- Roles and their rights ---------- */
+// A ready template: everything except managing products, prices, users and rights (products and prices: view only).
+const MANAGER_TEMPLATE = { dashboard: 'edit', orders: 'edit', partners: 'edit', products: 'view', pricing: 'view', reports: 'edit', settings: 'edit', users: 'none' };
+function usersRoles() {
+  const levels = [
+    ['none', tr('Няма', 'None')],
+    ['view', tr('Преглед', 'View')],
+    ['edit', tr('Редакция', 'Edit')],
+  ];
+  const matrix = PERM_SECTIONS.map(
+    (sec) =>
+      `<tr><td class="strong">${L(sec.name)}</td>${state.roles
+        .map(
+          (r) =>
+            `<td><select class="select sm" style="width:118px;margin:0 auto" data-onchange="permSet" data-role="${r.id}" data-sec="${sec.id}" ${r.locked ? 'disabled' : ''}>${levels.map(([k, l]) => `<option value="${k}" ${(r.perms[sec.id] || 'none') === k ? 'selected' : ''}>${esc(l)}</option>`).join('')}</select></td>`,
+        )
+        .join('')}</tr>`,
+  ).join('');
+  const head = state.roles
+    .map((r) => {
+      const n = state.staff.filter((s) => s.roleId === r.id).length;
+      const del = r.locked ? ic('lock', 12) : btn('', { action: 'roleDel', data: { id: r.id }, icon: 'trash', variant: 'ghost', size: 'sm', disabled: n > 0, title: n > 0 ? tr('Има служители с тази роля', 'Staff have this role') : tr('Изтрий ролята', 'Delete the role') });
+      return `<th><div class="row" style="justify-content:center;gap:4px">${L(r.name)} ${del}</div></th>`;
+    })
+    .join('');
+  return card(tr('Роли и права по раздели', 'Roles and rights by section'), `<div class="table-wrap"><table class="table perm-table compact"><thead><tr><th>${tr('Раздел', 'Section')}</th>${head}</tr></thead><tbody>${matrix}</tbody></table></div>`, {
+    flush: true,
+    actions: btn(tr('Нова роля', 'New role'), { action: 'roleAdd', icon: 'plus', size: 'sm' }),
+    sub: tr('Менюто на всеки служител показва само разделите, до които има достъп. „Преглед“ показва раздела без промени. Администраторът има пълни права и не се променя. Никой не дава права, които сам няма.', 'Each staff member’s menu shows only the sections they can access. “View” shows a section without changes. The administrator has full rights and cannot be changed. Nobody grants rights they do not have.'),
+  });
+}
+ACTIONS.permSet = (d, el) => {
+  const r = byId(state.roles, d.role);
+  if (r.locked) return render();
+  r.perms[d.sec] = el.value;
+  audit(bi(`Промени правата на роля „${r.name.bg}“`, `Changed the rights of role “${r.name.en}”`));
+  commit();
+};
+ACTIONS.roleAdd = () => openModal('roleNew', {}, { name: '', template: 'manager' });
+MODALS.roleNew = () => ({
+  title: tr('Нова роля', 'New role'),
+  sub: tr('Ролята е набор от права по раздели. После може да ги промените в таблицата.', 'A role is a set of rights by section. You can change them in the table afterwards.'),
+  body: `<div class="stack">${reqField(tr('Име на ролята', 'Role name'), `<input class="input" autofocus value="${esc(ui.f.name)}" data-bind="ui.f.name" data-oninput="clearFieldErr" data-key="name" placeholder="${esc(tr('напр. Търговски представител', 'e.g. Sales rep'))}">`, 'name')}
+    ${field(tr('Започни от', 'Start from'), `<select class="select" data-bind="ui.f.template"><option value="manager" ${ui.f.template === 'manager' ? 'selected' : ''}>${esc(tr('Шаблон „Мениджър“ — без продукти, цени и потребители', 'Template “Manager” — no products, prices or users'))}</option><option value="empty" ${ui.f.template === 'empty' ? 'selected' : ''}>${esc(tr('Без права', 'No rights'))}</option></select>`)}</div>`,
+  foot: `${btn(tr('Отказ', 'Cancel'), { action: 'closeModal' })}${btn(tr('Създай', 'Create'), { action: 'roleSave', icon: 'check', variant: 'primary' })}`,
+});
+ACTIONS.roleSave = () => {
+  const name = String(ui.f.name || '').trim();
+  const taken = state.roles.some((r) => r.name.bg.toLowerCase() === name.toLowerCase());
+  if (!name || taken) {
+    ui.fErr = { name: name ? tr('Има роля с това име.', 'A role has this name.') : tr('Въведете име.', 'Enter a name.') };
+    return renderModal();
+  }
+  const perms = ui.f.template === 'manager' ? { ...MANAGER_TEMPLATE } : Object.fromEntries(PERM_SECTIONS.map((sec) => [sec.id, 'none']));
+  state.roles.push({ id: uid('r'), name: bi(name, name), perms });
+  audit(bi(`Създаде роля „${name}“`, `Created role “${name}”`));
+  closeModal();
+  commit();
+  toast(tr(`Ролята „${name}“ е създадена.`, `Role “${name}” created.`));
+};
+ACTIONS.roleDel = (d) => {
+  const r = byId(state.roles, d.id);
+  if (r.locked || state.staff.some((s) => s.roleId === r.id)) return;
+  state.roles = state.roles.filter((x) => x.id !== r.id);
+  audit(bi(`Изтри роля „${r.name.bg}“`, `Deleted role “${r.name.en}”`));
+  commit();
+};
+
 // ---- site.js
 /* Partner portal: only partners with an account use the system (no guest catalogue, no shop for end customers).
    Without an account a visitor sees only the sign-in screen; accounts are created by the admin (Р25). */
@@ -4253,7 +4714,7 @@ function pageSiteHome() {
   if (!isLoggedIn()) return pageSignIn();
   const p = currentPartner();
   const f = ui.site;
-  const top = `<div class="p-banner"><div class="pi">${ic('userCheck', 18)}</div><div class="grow"><div class="strong">${tr(`Здравейте, ${p.contact.split(' ')[0]}!`, `Hello, ${p.contact.split(' ')[0]}!`)}</div><div class="small muted">${tr(`Виждате вашите цени — ценова група „${groupName(p.priceCategoryId)}“. Цените са с ДДС.`, `You see your own prices — price group “${groupName(p.priceCategoryId)}”. Prices include VAT.`)}</div></div>${btn(tr('Бърза поръчка', 'Quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}</div>`;
+  const top = `<div class="p-banner"><div class="pi">${ic('userCheck', 18)}</div><div class="grow"><div class="strong">${tr(`Здравейте, ${p.contact.split(' ')[0]}!`, `Hello, ${p.contact.split(' ')[0]}!`)}</div><div class="small muted">${tr(`Виждате вашите цени — ценова група „${groupName(p.priceCategoryId)}“. Цените са с ДДС.`, `You see your own prices — price group “${groupName(p.priceCategoryId)}”. Prices include VAT.`)}${minOrderOf(p) ? ` ${tr(`Минимална поръчка: ${money(minOrderOf(p))}.`, `Minimum order: ${money(minOrderOf(p))}.`)}` : ''}</div></div>${btn(tr('Бърза поръчка', 'Quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}</div>`;
 
   const q = f.q.trim().toLowerCase();
   const products = state.products.filter(
@@ -4264,6 +4725,7 @@ function pageSiteHome() {
     .join('');
 
   const content = `${top}
+    ${promoCarousel(p)}
     <div class="row between wrap mb-3" style="gap:10px">
       <h2 style="font-size:20px">${tr('Нашите продукти', 'Our products')}</h2>
       <div class="row wrap" style="gap:10px"><div class="input-group" style="width:240px">${ic('search', 16)}<input class="input" placeholder="${esc(tr('Търсене…', 'Search…'))}" value="${esc(f.q)}" data-bind="ui.site.q" data-rerender data-fk="site-q"></div><div class="row wrap">${chips}</div></div>
@@ -4294,7 +4756,7 @@ function packPicker(pr, p) {
         <button type="button" data-action="siteQty" data-id="${pr.id}" data-v="${v.id}" data-dir="1" aria-label="+">${ic('plus', 14)}</button>
       </div></div>
     </div>
-    <div class="row between mt-2"><div><div class="strong num">${money(withVat(price.unit))} <span class="muted small" style="font-weight:400">/ ${esc(unitAbbr(v.unitId))}</span></div><div class="tiny muted">${tr('с ДДС', 'incl. VAT')}${basisNote(price, true) ? ` · ${esc(basisNote(price, true))}` : ''}</div>${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</div>
+    <div class="row between mt-2"><div>${priceWithPromo(price, v)}<div class="tiny muted">${tr('с ДДС', 'incl. VAT')}${basisNote(price, true) ? ` · ${esc(basisNote(price, true))}` : ''}</div>${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</div>
       ${btn(tr('Добави', 'Add'), { action: 'siteAdd', data: { id: v.id, product: pr.id }, icon: 'plus', variant: 'primary', size: 'sm', disabled: out })}</div>
   </div>`;
 }
@@ -4311,56 +4773,158 @@ ACTIONS.siteSel = (d, el) => {
   render();
 };
 
+/** "12,30 €" or, with a promotion, the old price struck through and the new one (with VAT, per unit). */
+function priceWithPromo(price, v) {
+  const per = `<span class="muted small" style="font-weight:400">/ ${esc(unitAbbr(v.unitId))}</span>`;
+  if (!price.promo) return `<div class="strong num nowrap">${money(withVat(price.unit))} ${per}</div>`;
+  return `<div class="row nowrap" style="gap:6px;align-items:baseline"><span class="strike small num">${money(withVat(price.listUnit))}</span><span class="strong num promo-price">${money(withVat(price.unit))}</span> ${per}</div>`;
+}
+
 function productCard(pr, p) {
   const allOut = pr.variants.every((v) => !inStock(v));
-  const labels = `${labelBadges(pr)}${allOut ? badge(tr('Неналичен в момента', 'Not available at the moment'), 'red') : ''}`;
+  const promo = p ? activePromoFor(pr, p.priceCategoryId) : null;
+  const labels = `${labelBadges(pr, promo)}${allOut ? badge(tr('Неналичен в момента', 'Not available at the moment'), 'red') : ''}`;
   return `<div class="card pcard">
-    <img class="pimg" src="${productImage(pr)}" alt="" data-action="siteProduct" data-id="${pr.id}">
+    <button type="button" class="pimg-btn" data-action="zoomImage" data-id="${pr.id}" title="${esc(tr('По-голяма снимка', 'Bigger image'))}"><img class="pimg" src="${productImage(pr)}" alt="${esc(loc(pr.name))}"></button>
     <div class="pbody">
       <div class="row between"><span class="tiny muted">${L(byId(state.categories, pr.categoryId)?.name)}</span><div class="row">${labels}</div></div>
-      <h3 class="pname" data-action="siteProduct" data-id="${pr.id}">${L(pr.name)}</h3>
+      <h3 class="pname"><a href="${productHref(pr)}">${L(pr.name)}</a></h3>
       <div class="pdesc">${L(pr.description)}</div>
       ${p ? packPicker(pr, p) : `<div class="tiny muted">${tr('Разфасовки', 'Pack sizes')}</div><div class="packs">${pr.variants.map((v) => `<span class="pack">${L(v.name)}</span>`).join('')}</div>`}
     </div>
   </div>`;
 }
 
-MODALS.siteProduct = () => {
-  const pr = byId(state.products, ui.modal.productId);
-  const p = isLoggedIn() ? currentPartner() : null;
-  const rows = pr.variants
-    .map((v) => {
-      const price = p ? computePrice(v.id, p.priceCategoryId, 0) : null;
-      return `<tr><td><div class="cell-main">${L(v.name)}</div><div class="cell-sub">${esc(v.sku)}</div></td><td class="nowrap">${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}</td>
-        ${price ? `<td class="right nowrap"><span class="strong num">${money(withVat(price.unit))}</span> <span class="muted small">/ ${esc(unitAbbr(v.unitId))}</span>${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td>` : ''}
-      </tr>`;
-    })
-    .join('');
-  return {
-    title: loc(pr.name),
-    sub: esc(loc(byId(state.categories, pr.categoryId)?.name)),
-    size: 'md',
-    body: `<div class="grid" style="grid-template-columns:220px minmax(0,1fr);gap:20px;align-items:start">
-      <img src="${productImage(pr)}" alt="" style="width:100%;border-radius:12px;border:1px solid var(--border)">
-      <div class="stack"><div class="row wrap">${labelBadges(pr)}</div><p>${L(pr.description)}</p>
-        ${p ? packPicker(pr, p) : ''}
-        <table class="table compact"><thead><tr><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Мярка', 'Unit')}</th>${p ? `<th class="right">${tr('Цена с ДДС', 'Price incl. VAT')}</th>` : ''}</tr></thead><tbody>${rows}</tbody></table>
-      </div></div>`,
-    foot: p
-      ? `${btn(tr('Затвори', 'Close'), { action: 'closeModal' })}${btn(tr('Към бързата поръчка', 'Go to quick order'), { action: 'siteToOrder', icon: 'cart', variant: 'primary' })}`
-      : `${btn(tr('Затвори', 'Close'), { action: 'closeModal' })}${state.site.allowRegistration ? btn(tr('Регистрация', 'Register'), { action: 'siteRegister' }) : ''}${btn(tr('Вход', 'Sign in'), { action: 'siteLogin', icon: 'lock', variant: 'primary' })}`,
-  };
-};
-
 ACTIONS.siteCat = (d) => {
   ui.site.cat = d.id;
   render();
 };
-ACTIONS.siteProduct = (d) => openModal('siteProduct', { productId: d.id });
-ACTIONS.siteToOrder = () => {
-  closeModal();
-  location.hash = '#/partner/order';
+
+/* ---------- Promotions carousel on the partner's start page ---------- */
+// Centred, with arrows on both sides; it moves one product every few seconds and starts over at the end.
+const PROMO_AUTO_MS = 4500;
+function promoCarousel(p) {
+  const items = promoProducts(p);
+  if (!items.length) return '';
+  const cards = items.map(({ pr, promo }) => promoCard(pr, promo, p)).join('');
+  const arrow = (dir, icon, label) => `<button type="button" class="promo-arrow ${dir > 0 ? 'next' : 'prev'}" data-action="promoScroll" data-dir="${dir}" aria-label="${esc(label)}" title="${esc(label)}">${ic(icon, 20)}</button>`;
+  return `<section class="promo-strip mb-5">
+    <div class="promo-head"><h2>${tr('Промоции', 'Promotions')}</h2><div class="small muted">${tr('Цените са за вашата ценова група, с ДДС, до края на промоцията.', 'Prices for your price group, with VAT, until the end of the promotion.')}</div></div>
+    <div class="promo-carousel">
+      ${arrow(-1, 'chevronLeft', tr('Предишни продукти', 'Previous products'))}
+      <div class="promo-track" data-keep-scroll="promo" role="region" aria-label="${esc(tr('Продукти на промоция', 'Products on promotion'))}">${cards}</div>
+      ${arrow(1, 'chevronRight', tr('Следващи продукти', 'Next products'))}
+    </div>
+  </section>`;
+}
+/** One product forward or back; past the last it starts over, before the first it goes to the end. */
+function promoStep(track, dir) {
+  const card = track.querySelector('.promo-card');
+  const gap = parseFloat(getComputedStyle(track).columnGap) || 14;
+  const step = card ? card.getBoundingClientRect().width + gap : 260;
+  const max = track.scrollWidth - track.clientWidth;
+  if (max <= 1) return;
+  let to = track.scrollLeft + dir * step;
+  if (dir > 0 && track.scrollLeft >= max - 2) to = 0;
+  else if (dir < 0 && track.scrollLeft <= 2) to = max;
+  track.scrollTo({ left: to, behavior: 'smooth' });
+}
+ACTIONS.promoScroll = (d, el) => {
+  ui.promoPauseUntil = Date.now() + 2 * PROMO_AUTO_MS; // a manual move pauses the automatic one for a while
+  promoStep(el.closest('.promo-carousel').querySelector('.promo-track'), Number(d.dir));
 };
+/**
+ * After each render and on resize: the track is as wide as the whole cards that fit, centred between the arrows, so
+ * no card is cut at the edges. When all products fit, the arrows hide and nothing moves.
+ */
+const PROMO_CARD = 240;
+function syncCarousels() {
+  document.querySelectorAll('.promo-carousel').forEach((box) => {
+    const track = box.querySelector('.promo-track');
+    const gap = parseFloat(getComputedStyle(track).columnGap) || 14;
+    const cs = getComputedStyle(box);
+    // The carousel is as wide as its cards (centred), so the room comes from the page around it.
+    const room = box.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
+    const shown = Math.min(track.children.length, Math.max(1, Math.floor((room + gap) / (PROMO_CARD + gap))));
+    track.style.maxWidth = `${shown * PROMO_CARD + (shown - 1) * gap}px`;
+    box.classList.toggle('fits', track.children.length <= shown);
+  });
+}
+window.addEventListener('resize', syncCarousels);
+// The automatic move waits while the pointer or the focus is on the carousel, while a dialog is open, in a hidden tab
+// and when the system asks for reduced motion.
+setInterval(() => {
+  const track = document.querySelector('.promo-carousel:not(.fits) .promo-track');
+  if (!track || document.hidden || ui.modal || Date.now() < (ui.promoPauseUntil || 0)) return;
+  const box = track.closest('.promo-carousel');
+  if (box.matches(':hover') || box.contains(document.activeElement)) return;
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  promoStep(track, 1);
+}, PROMO_AUTO_MS);
+function promoCard(pr, promo, p) {
+  let v = byId(pr.variants, ui.site.sel[pr.id]);
+  if (!v || !inStock(v)) v = pr.variants.find((x) => inStock(x)) || pr.variants[0];
+  const price = computePrice(v.id, p.priceCategoryId, 0);
+  const qtyText = ui.site.qty[pr.id] ?? num(v.min);
+  const select =
+    pr.variants.length > 1
+      ? `<select class="select sm" data-onchange="siteSel" data-id="${pr.id}" aria-label="${esc(tr('Разфасовка', 'Pack size'))}">${pr.variants
+          .map((x) => `<option value="${x.id}" ${x.id === v.id ? 'selected' : ''} ${!inStock(x) ? 'disabled' : ''}>${esc(loc(x.name))}</option>`)
+          .join('')}</select>`
+      : `<div class="small strong">${L(v.name)}</div>`;
+  return `<div class="card promo-card">
+    <div class="promo-media"><button type="button" class="pimg-btn" data-action="zoomImage" data-id="${pr.id}" title="${esc(tr('По-голяма снимка', 'Bigger image'))}"><img src="${productImage(pr)}" alt="${esc(loc(pr.name))}"></button>${promoBadge(promo)}</div>
+    <div class="promo-body">
+      <a class="pname" href="${productHref(pr)}">${L(pr.name)}</a>
+      <div class="tiny muted">${tr('до', 'until')} ${esc(fmtDate(promo.to))}</div>
+      ${select}
+      <div>${priceWithPromo(price, v)}${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}</div>
+      <div class="row between" style="gap:8px">
+        <span class="small muted">${tr('Брой', 'Quantity')}</span>
+        <div class="stepper sm">
+          <button type="button" data-action="siteQty" data-id="${pr.id}" data-v="${v.id}" data-dir="-1" aria-label="−">${ic('minus', 13)}</button>
+          <input value="${esc(qtyText)}" inputmode="decimal" data-bind="ui.site.qty.${pr.id}" data-fk="pq-${pr.id}" aria-label="${esc(tr('Брой', 'Quantity'))}">
+          <button type="button" data-action="siteQty" data-id="${pr.id}" data-v="${v.id}" data-dir="1" aria-label="+">${ic('plus', 13)}</button>
+        </div>
+      </div>
+      ${btn(tr('Добави към поръчката', 'Add to the order'), { action: 'siteAdd', data: { id: v.id, product: pr.id }, icon: 'cart', variant: 'primary', size: 'sm', cls: 'btn-block' })}
+    </div>
+  </div>`;
+}
+
+/* ---------- Product page (from the catalogue, or in a new tab from the quick order) ---------- */
+function pageProduct(id) {
+  const pr = byId(state.products, id);
+  if (!pr || !pr.active) return portalShell(`<div class="card">${emptyState('search', tr('Продуктът не е намерен', 'Product not found'), '', btn(tr('Към каталога', 'To the catalogue'), { href: '#/partner/home' }))}</div>`, 'home');
+  const p = currentPartner();
+  const promo = activePromoFor(pr, p.priceCategoryId);
+  const cat = byId(state.categories, pr.categoryId);
+  const inDraft = pr.variants.filter((v) => (draftOf(p).lines[v.id] || 0) > 0);
+  const rows = pr.variants
+    .map((v) => {
+      const price = computePrice(v.id, p.priceCategoryId, 0);
+      return `<tr><td><div class="cell-main">${L(v.name)}</div><div class="cell-sub">${esc(v.sku)}</div></td><td class="nowrap">${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}</td>
+        <td class="right nowrap">${priceWithPromo(price, v)}${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td></tr>`;
+    })
+    .join('');
+  const content = `
+    <div class="crumbs mb-3"><a href="#/partner/home">${tr('Каталог', 'Catalogue')}</a>${ic('chevronRight', 14)}<span>${L(cat?.name)}</span>${ic('chevronRight', 14)}<span class="cur">${L(pr.name)}</span></div>
+    <div class="grid product-page">
+      <div><button type="button" class="pimg-btn big" data-action="zoomImage" data-id="${pr.id}" title="${esc(tr('Увеличи снимката', 'Enlarge the image'))}"><img src="${productImage(pr)}" alt="${esc(loc(pr.name))}"><span class="zoom-hint">${ic('zoom', 14)} ${tr('Увеличи', 'Enlarge')}</span></button></div>
+      <div class="stack">
+        <div class="row wrap">${labelBadges(pr, promo)}</div>
+        <h1 style="font-size:26px">${L(pr.name)}</h1>
+        <p class="muted">${L(pr.description)}</p>
+        ${promo ? `<div class="callout amber">${ic('tag', 16)}<div>${tr(`Промоция −${num(promo.percent, 2)}% до ${fmtDate(promo.to)} за вашата ценова група.`, `Promotion −${num(promo.percent, 2)}% until ${fmtDate(promo.to)} for your price group.`)}</div></div>` : ''}
+        <div class="card pad">${packPicker(pr, p)}</div>
+        ${inDraft.length ? `<div class="callout">${ic('cart', 16)}<div>${tr('Във вашата поръчка', 'In your order')}: ${inDraft.map((v) => `${L(v.name)} — ${esc(qtyWithContent(v.id, draftOf(p).lines[v.id]))}`).join('; ')}</div></div>` : ''}
+        <table class="table compact"><thead><tr><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Количество', 'Quantity')}</th><th class="right">${tr('Цена с ДДС', 'Price incl. VAT')}</th></tr></thead><tbody>${rows}</tbody></table>
+        <div class="row wrap">${btn(tr('Към бързата поръчка', 'Go to quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}${btn(tr('Към каталога', 'To the catalogue'), { href: '#/partner/home', icon: 'arrowLeft' })}</div>
+        <div class="hint">${tr('Добавеното тук влиза в същата чернова, която виждате в „Бърза поръчка“ — и в другия раздел на браузъра.', 'What you add here goes into the same draft you see in “Quick order” — also in the other browser tab.')}</div>
+      </div>
+    </div>`;
+  return portalShell(content, 'product');
+}
 ACTIONS.siteAdd = (d) => {
   const p = currentPartner();
   const { product, variant } = variantInfo(d.id);
@@ -4507,7 +5071,8 @@ ACTIONS.siteRegisterSubmit = () => {
 
 // ---- partner.js
 /* Partner portal: quick order (all products in one table, prices with VAT, live totals, autosaved draft, stock,
-   pack content) and order history. Product notes are internal (Р43): the partner does not see them. The partner cannot change or cancel a submitted order (Р28)
+   pack content, promotions, a minimum order; the product name opens its page in a new tab, the thumbnail a bigger
+   image) and order history. Product notes are internal (Р43): the partner does not see them. The partner cannot change or cancel a submitted order (Р28)
    and gets notifications by email and in the app (Р36). */
 
 const draftOf = (p) => (state.drafts[p.id] ||= { lines: {}, note: '', savedAt: null, itemNotes: {} });
@@ -4621,7 +5186,7 @@ function pageQuickOrder() {
         const ct = contentTotal(v, qty);
         const first = idx === 0;
         const productCell = first
-          ? `<td rowspan="${rows.length}"><div class="row">${thumb(pr)}<div class="grow"><div class="cell-main">${L(pr.name)}</div>${
+          ? `<td rowspan="${rows.length}"><div class="row">${zoomThumb(pr)}<div class="grow"><a class="cell-main plink" href="${productHref(pr)}" target="_blank" rel="noopener" title="${esc(tr('Детайли за продукта в нов раздел', 'Product details in a new tab'))}">${L(pr.name)}${ic('external', 12)}</a>${price.promo ? `<div class="mt-1">${promoBadge(price.promo)}</div>` : ''}${
               canAdd ? `<button type="button" class="link-btn small mt-2" data-action="qoAddPack" data-id="${pr.id}">${ic('plus', 13)} ${tr('друга разфасовка', 'another pack size')}</button>` : ''
             }</div></div></td>`
           : '';
@@ -4632,7 +5197,7 @@ function pageQuickOrder() {
         return `<tr class="${qty > 0 ? 'has-qty' : ''}">
           ${productCell}
           <td>${packCell}<div class="tiny muted mt-1">${esc(v.sku)} · ${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}</div>${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td>
-          <td class="right nowrap"><div class="strong num">${money(withVat(price.unit))} <span class="muted small" style="font-weight:400">/ ${esc(u)}</span></div>${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${price.tier ? `<div class="strike small num">${money(withVat(price.listUnit))}</div>` : ''}</td>
+          <td class="right nowrap"><div class="strong num">${money(withVat(price.unit))} <span class="muted small" style="font-weight:400">/ ${esc(u)}</span></div>${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${price.tier || price.promo ? `<div class="strike small num">${money(withVat(price.listUnit))}</div>` : ''}</td>
           <td>${
             out
               ? `<span class="muted small">${tr('Неналичен в момента', 'Not available at the moment')}</span>`
@@ -4666,6 +5231,8 @@ function pageQuickOrder() {
   const lines = quickOrderLines(p);
   const t = totals(lines);
   const weight = contentSummaryText(lines);
+  const minOrder = minOrderOf(p);
+  const gap = minOrderGap(p, t.gross);
   const hasInvalid = lines.some((l) => {
     const { variant } = variantInfo(l.variantId);
     return l.qty < variant.min || !inStock(variant) || (tracksStock(variant) && l.qty > variant.stock);
@@ -4693,9 +5260,10 @@ function pageQuickOrder() {
         <div class="line grand"><span>${tr('Общо с ДДС', 'Total incl. VAT')}</span><span class="num">${money(t.gross)}</span></div>
         <div class="line small"><span class="muted">${tr('в т.ч. ДДС', 'incl. VAT')} ${state.vatRate}%</span><span class="num muted">${money(t.vat)}</span></div>
       </div>
+      ${minOrderBox(minOrder, gap, t.gross)}
       <div class="delivery-strip">${ic('truck', 16)}<div><div class="small muted">${tr('Очаквана доставка', 'Expected delivery')}</div><div class="strong">${esc(fmtDateLong(nextDelivery))}</div></div></div>
       <textarea class="textarea" style="min-height:60px" placeholder="${esc(tr('Бележка към доставчика (по желание)', 'Note to the supplier (optional)'))}" data-oninput="qoNote">${esc(d.note)}</textarea>
-      <button type="button" class="btn btn-primary btn-lg btn-block" data-action="qoReview" ${!lines.length || hasInvalid ? 'disabled' : ''}>${ic('arrowRight', 18)}<span>${tr('Изпрати поръчката', 'Send order')}</span></button>
+      <button type="button" class="btn btn-primary btn-lg btn-block" data-action="qoReview" ${!lines.length || hasInvalid || gap > 0 ? 'disabled' : ''}>${ic('arrowRight', 18)}<span>${tr('Изпрати поръчката', 'Send order')}</span></button>
       <div class="row between">
         <div class="save-ind">${d.savedAt && lines.length ? `${ic('checkCircle', 13)} ${tr('Черновата е запазена автоматично', 'Draft saved automatically')} · ${esc(fmtTime(d.savedAt))}` : `${ic('save', 13)} ${tr('Черновата се запазва автоматично', 'The draft is saved automatically')}`}</div>
         ${lines.length ? `<button type="button" class="link-btn muted small" data-action="qoClear">${tr('Изчисти', 'Clear')}</button>` : ''}
@@ -4709,6 +5277,7 @@ function pageQuickOrder() {
     <div class="row wrap mb-3" style="gap:10px">
       <div class="delivery-strip">${ic('truck', 16)}<span>${tr('Следваща доставка', 'Next delivery')}: <b>${esc(fmtDateLong(nextDelivery))}</b> · ${tr(`поръчки до ${state.notify.cutoff} ч. предния ден`, `order by ${state.notify.cutoff} the day before`)}</span></div>
       <div class="delivery-strip">${ic('tag', 16)}<span>${tr('Вашите цени', 'Your prices')}: <b>${esc(groupName(p.priceCategoryId))}</b></span></div>
+      ${minOrder ? `<div class="delivery-strip">${ic('cart', 16)}<span>${tr('Минимална поръчка', 'Minimum order')}: <b>${money(minOrder)}</b> ${tr('с ДДС', 'incl. VAT')}</span></div>` : ''}
     </div>
     <div class="grid g-main-wide">
       <div class="stack">
@@ -4724,6 +5293,14 @@ function pageQuickOrder() {
       ${summary}
     </div>`;
   return portalShell(content, 'order');
+}
+
+/** The minimum order of the price group: how much is missing, with a progress bar (the send button waits for it). */
+function minOrderBox(minOrder, gap, gross) {
+  if (!minOrder) return '';
+  if (!gap) return `<div class="min-order ok">${ic('checkCircle', 15)}<span>${tr(`Минималната поръчка от ${money(minOrder)} е достигната.`, `The minimum order of ${money(minOrder)} is reached.`)}</span></div>`;
+  const pct = clamp((gross / minOrder) * 100, 2, 100);
+  return `<div class="min-order"><div class="row" style="gap:8px">${ic('alert', 15)}<span>${tr(`Минимална поръчка ${money(minOrder)} с ДДС — добавете още <b>${money(gap)}</b>.`, `Minimum order ${money(minOrder)} incl. VAT — add <b>${money(gap)}</b> more.`)}</span></div><div class="qd-progress"><div style="width:${pct.toFixed(0)}%"></div></div></div>`;
 }
 
 function setDraftQty(p, vid, q) {
@@ -4872,7 +5449,12 @@ MODALS.repeatPick = () => {
   };
 };
 
-ACTIONS.qoReview = () => openModal('qoConfirm');
+ACTIONS.qoReview = () => {
+  const p = currentPartner();
+  const gap = minOrderGap(p, totals(quickOrderLines(p)).gross);
+  if (gap > 0) return toast(tr(`Минималната поръчка е ${money(minOrderOf(p))} с ДДС. Добавете още ${money(gap)}.`, `The minimum order is ${money(minOrderOf(p))} incl. VAT. Add ${money(gap)} more.`), 'warn');
+  openModal('qoConfirm');
+};
 MODALS.qoConfirm = () => {
   const p = currentPartner();
   const lines = quickOrderLines(p);
@@ -4899,7 +5481,7 @@ ACTIONS.qoSubmit = () => {
   const p = currentPartner();
   const d = draftOf(p);
   const lines = quickOrderLines(p);
-  if (!lines.length) return closeModal();
+  if (!lines.length || minOrderGap(p, totals(lines).gross) > 0) return closeModal();
   const now = Date.now();
   const o = makeOrder(state, p, now, lines, 'pending');
   o.note = d.note.trim();
@@ -5480,6 +6062,7 @@ const NAV = [
   { id: 'products', icon: 'package', label: () => tr('Продукти', 'Products'), href: '#/admin/products' },
   { id: 'pricing', icon: 'percent', label: () => tr('Цени', 'Prices'), href: '#/admin/pricing' },
   { id: 'reports', icon: 'chart', label: () => tr('Справки', 'Reports'), href: '#/admin/reports' },
+  { id: 'users', icon: 'shield', label: () => tr('Потребители', 'Users'), href: '#/admin/users' },
   { id: 'settings', icon: 'settings', label: () => tr('Настройки', 'Settings'), href: '#/admin/settings' },
 ];
 
@@ -5498,7 +6081,7 @@ function sidebar(sec) {
   const admin = currentAdmin();
   return `<aside class="sidebar">
     <div class="brand"><div class="brand-logo">${logoMark(state.theme, 20)}</div><div><div class="brand-name">${esc(state.theme.shopName)}</div><div class="brand-sub">${tr('Админ панел', 'Admin panel')}</div></div></div>
-    <nav class="nav">${NAV.map(item).join('')}</nav>
+    <nav class="nav">${NAV.filter((n) => canView(n.id)).map(item).join('')}</nav>
     <div class="sidebar-foot"><div class="user-chip"><div class="avatar">${esc(initials(admin.name))}</div><div class="who grow"><div class="strong">${esc(admin.name)}</div><div class="role">${L(byId(state.roles, admin.roleId)?.name)}</div></div>${btn('', { action: 'logoutDemo', icon: 'logout', variant: 'ghost', size: 'sm', title: tr('Изход', 'Sign out') })}</div></div>
   </aside>`;
 }
@@ -5529,7 +6112,7 @@ function topbar(sec, parts) {
   return `<header class="topbar">
     <div class="crumbs">${crumb}</div>
     <div class="grow"></div>
-    ${btn(tr('Потребители', 'Users'), { action: 'switchView', data: { view: 'partner' }, icon: 'eye', variant: 'ghost', size: 'sm' })}
+    ${btn(tr('Портал за клиенти', 'Customer portal'), { action: 'switchView', data: { view: 'partner' }, icon: 'eye', variant: 'ghost', size: 'sm' })}
     ${langOn() ? miniSeg([{ id: 'bg', label: 'BG' }, { id: 'en', label: 'EN' }], state.lang, 'setLang') : ''}
     <div class="notif-wrap">
       <button type="button" class="btn btn-ghost btn-icon notif-btn" data-action="toggleNotif" aria-label="${esc(tr('Известия', 'Notifications'))}">${ic('bell', 19)}${unread ? `<span class="dot">${unread}</span>` : ''}</button>
@@ -5539,7 +6122,10 @@ function topbar(sec, parts) {
 }
 
 function adminLayout(parts) {
-  const sec = parts[1] || 'dashboard';
+  let sec = parts[1] || 'dashboard';
+  // The first section the role may see, when the requested one is not allowed (or unknown).
+  const firstAllowed = NAV.find((n) => canView(n.id))?.id || 'dashboard';
+  if (!canView(sec) && sec === 'dashboard') sec = firstAllowed;
   const pages = {
     dashboard: () => pageDashboard(),
     orders: () => (parts[2] ? pageOrderDetail(parts[2]) : pageOrders()),
@@ -5548,9 +6134,19 @@ function adminLayout(parts) {
     pricing: () => pagePricing(),
     reports: () => pageReports(),
     settings: () => pageSettings(),
+    users: () => pageUsers(),
   };
-  const page = (pages[sec] || pages.dashboard)();
-  return `<div class="shell">${sidebar(pages[sec] ? sec : 'dashboard')}<div class="main">${topbar(sec, parts)}<div class="content">${page}</div></div></div>`;
+  let page;
+  if (!pages[sec]) sec = firstAllowed;
+  if (!canView(sec)) {
+    page = emptyState('lock', tr('Нямате достъп до този раздел', 'You have no access to this section'), tr(`Ролята „${loc(roleOf()?.name)}“ не включва този раздел. Правата се дават от администратор.`, `The role “${loc(roleOf()?.name)}” does not include this section. An administrator grants rights.`), btn(tr('Към началото', 'To the start'), { href: '#/admin' }));
+  } else {
+    page = pages[sec]();
+    // View only: the page is shown, changes are refused (refusedAction) and the edit controls are off.
+    const writes = (WRITE_ACTIONS[sec] || []).map((a) => `.view-only [data-action="${a}"]`).join(',');
+    if (!canEdit(sec)) page = `${writes ? `<style>${writes}{opacity:.45;pointer-events:none}</style>` : ''}<div class="callout slate mb-4 no-print">${ic('eye', 16)}<div>${tr(`<b>Само преглед.</b> Ролята „${esc(loc(roleOf()?.name))}“ не позволява промени в този раздел.`, `<b>View only.</b> The role “${esc(loc(roleOf()?.name))}” does not allow changes in this section.`)}</div></div><div class="view-only">${page}</div>`;
+  }
+  return `<div class="shell">${sidebar(sec)}<div class="main">${topbar(sec, parts)}<div class="content">${page}</div></div></div>`;
 }
 
 /* ---------- Demo bar ---------- */
@@ -5562,8 +6158,9 @@ function demoBar(view) {
     <div class="spacer"></div>
     <div class="seg">
       <button type="button" class="${view === 'admin' ? 'on' : ''}" data-action="switchView" data-view="admin">${ic('monitor', 15)} ${tr('Админ панел', 'Admin panel')}</button>
-      <button type="button" class="${view === 'partner' ? 'on' : ''}" data-action="switchView" data-view="partner">${ic('users', 15)} ${tr('Потребители', 'Users')}</button>
+      <button type="button" class="${view === 'partner' ? 'on' : ''}" data-action="switchView" data-view="partner">${ic('users', 15)} ${tr('Портал за клиенти', 'Customer portal')}</button>
     </div>
+    ${view === 'admin' ? `<select data-onchange="switchStaff" aria-label="${esc(tr('Кой е влязъл в админ панела', 'Who is signed in to the admin panel'))}">${options(state.staff.filter((s) => s.active !== false), currentAdmin().id, (s) => `${tr('Влязъл като', 'Signed in as')}: ${s.name} — ${loc(roleOf(s)?.name)}`)}</select>` : ''}
     ${view === 'partner' ? `<select data-onchange="switchPartner" aria-label="${esc(tr('Кой разглежда сайта', 'Who is browsing'))}"><option value="__guest" ${isLoggedIn() ? '' : 'selected'}>${esc(tr('Не е влязъл — екран за вход', 'Not signed in — sign-in screen'))}</option>${options(partners, isLoggedIn() ? currentPartner().id : '', (p) => `${tr('Влязъл като', 'Signed in as')}: ${p.name}`)}</select>` : ''}
     <div class="spacer"></div>
     <button type="button" class="btn-demo" data-action="askReset">${ic('reset', 14)} ${tr('Нулирай демото', 'Reset demo')}</button>
@@ -5592,7 +6189,7 @@ function render() {
     saveState();
   }
   document.documentElement.lang = state.lang;
-  document.title = `${state.theme.shopName} — ${view === 'partner' ? tr('Потребители', 'Users') : tr('Админ панел', 'Admin panel')} (${tr('демо', 'demo')})`;
+  document.title = `${state.theme.shopName} — ${view === 'partner' ? tr('Портал за клиенти', 'Customer portal') : tr('Админ панел', 'Admin panel')} (${tr('демо', 'demo')})`;
 
   // Keep focus and caret in inputs that re-render while typing.
   const ae = document.activeElement;
@@ -5620,9 +6217,16 @@ function render() {
       history.replaceState(null, '', '#/partner/home');
       sub = 'home';
     }
-    page = sub === 'orders' ? pageMyOrders() : sub === 'order' ? pageQuickOrder() : pageSiteHome();
+    page = sub === 'orders' ? pageMyOrders() : sub === 'order' ? pageQuickOrder() : sub === 'product' ? pageProduct(parts[2]) : pageSiteHome();
   } else page = adminLayout(parts);
+  // Horizontal lists (the promotions carousel) keep their position when the page re-renders.
+  const keep = {};
+  document.querySelectorAll('[data-keep-scroll]').forEach((el) => (keep[el.dataset.keepScroll] = el.scrollLeft));
   document.getElementById('app').innerHTML = demoBar(view) + page;
+  document.querySelectorAll('[data-keep-scroll]').forEach((el) => {
+    if (keep[el.dataset.keepScroll] != null && _lastPath === parts.join('/')) el.scrollLeft = keep[el.dataset.keepScroll];
+  });
+  syncCarousels();
   renderModal();
 
   if (fk) {
@@ -5662,6 +6266,16 @@ ACTIONS.switchView = (d) => {
     ui.lastPartnerHash = location.hash.startsWith('#/partner') ? location.hash : ui.lastPartnerHash;
     location.hash = ui.lastAdminHash || '#/admin';
   }
+};
+ACTIONS.switchStaff = (d, el) => {
+  state.session.adminId = el.value;
+  ui.notifOpen = false;
+  // A section the new role may not see: back to the start.
+  const sec = parseRoute().parts[1] || 'dashboard';
+  if (!canView(sec)) location.hash = '#/admin';
+  commit();
+  const s = currentAdmin();
+  toast(tr(`Влязохте като ${s.name} — роля „${loc(roleOf(s)?.name)}“. Менюто показва само разрешеното.`, `Signed in as ${s.name} — role “${loc(roleOf(s)?.name)}”. The menu shows only what is allowed.`), 'info');
 };
 ACTIONS.switchPartner = (d, el) => {
   if (el.value === '__guest') return logout();
@@ -5742,6 +6356,7 @@ document.addEventListener('click', (e) => {
   const fn = ACTIONS[el.dataset.action];
   if (!fn) return;
   if (el.tagName === 'A') e.preventDefault();
+  if (refusedAction(el.dataset.action)) return;
   fn(el.dataset, el, e);
 });
 
@@ -5749,7 +6364,9 @@ document.addEventListener('input', (e) => {
   const el = e.target;
   if (!el.dataset) return;
   if (el.dataset.bind) setBound(el);
-  if (el.dataset.oninput && ACTIONS[el.dataset.oninput]) ACTIONS[el.dataset.oninput](el.dataset, el, e);
+  if (el.dataset.oninput && ACTIONS[el.dataset.oninput]) {
+    if (!refusedAction(el.dataset.oninput)) ACTIONS[el.dataset.oninput](el.dataset, el, e);
+  }
   else if (el.dataset.bind && 'rerender' in el.dataset && isTextLike(el)) render();
 });
 
@@ -5762,7 +6379,10 @@ document.addEventListener('change', (e) => {
     setTimeout(flushHold, 600);
   }
   if (el.dataset.bind) setBound(el);
-  if (el.dataset.onchange && ACTIONS[el.dataset.onchange]) ACTIONS[el.dataset.onchange](el.dataset, el, e);
+  if (el.dataset.onchange && ACTIONS[el.dataset.onchange]) {
+    if (refusedAction(el.dataset.onchange)) render(); // put the shown value back
+    else ACTIONS[el.dataset.onchange](el.dataset, el, e);
+  }
   else if ('rerender' in el.dataset && !isTextLike(el)) render();
 });
 

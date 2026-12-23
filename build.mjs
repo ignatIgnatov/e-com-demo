@@ -24,6 +24,7 @@ const JS = [
   'admin-reports.js',
   'admin-theme.js',
   'admin-settings.js',
+  'admin-users.js',
   'site.js',
   'partner.js',
   'share.js',

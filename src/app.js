@@ -7,6 +7,7 @@ const NAV = [
   { id: 'products', icon: 'package', label: () => tr('Продукти', 'Products'), href: '#/admin/products' },
   { id: 'pricing', icon: 'percent', label: () => tr('Цени', 'Prices'), href: '#/admin/pricing' },
   { id: 'reports', icon: 'chart', label: () => tr('Справки', 'Reports'), href: '#/admin/reports' },
+  { id: 'users', icon: 'shield', label: () => tr('Потребители', 'Users'), href: '#/admin/users' },
   { id: 'settings', icon: 'settings', label: () => tr('Настройки', 'Settings'), href: '#/admin/settings' },
 ];
 
@@ -25,7 +26,7 @@ function sidebar(sec) {
   const admin = currentAdmin();
   return `<aside class="sidebar">
     <div class="brand"><div class="brand-logo">${logoMark(state.theme, 20)}</div><div><div class="brand-name">${esc(state.theme.shopName)}</div><div class="brand-sub">${tr('Админ панел', 'Admin panel')}</div></div></div>
-    <nav class="nav">${NAV.map(item).join('')}</nav>
+    <nav class="nav">${NAV.filter((n) => canView(n.id)).map(item).join('')}</nav>
     <div class="sidebar-foot"><div class="user-chip"><div class="avatar">${esc(initials(admin.name))}</div><div class="who grow"><div class="strong">${esc(admin.name)}</div><div class="role">${L(byId(state.roles, admin.roleId)?.name)}</div></div>${btn('', { action: 'logoutDemo', icon: 'logout', variant: 'ghost', size: 'sm', title: tr('Изход', 'Sign out') })}</div></div>
   </aside>`;
 }
@@ -56,7 +57,7 @@ function topbar(sec, parts) {
   return `<header class="topbar">
     <div class="crumbs">${crumb}</div>
     <div class="grow"></div>
-    ${btn(tr('Потребители', 'Users'), { action: 'switchView', data: { view: 'partner' }, icon: 'eye', variant: 'ghost', size: 'sm' })}
+    ${btn(tr('Портал за клиенти', 'Customer portal'), { action: 'switchView', data: { view: 'partner' }, icon: 'eye', variant: 'ghost', size: 'sm' })}
     ${langOn() ? miniSeg([{ id: 'bg', label: 'BG' }, { id: 'en', label: 'EN' }], state.lang, 'setLang') : ''}
     <div class="notif-wrap">
       <button type="button" class="btn btn-ghost btn-icon notif-btn" data-action="toggleNotif" aria-label="${esc(tr('Известия', 'Notifications'))}">${ic('bell', 19)}${unread ? `<span class="dot">${unread}</span>` : ''}</button>
@@ -66,7 +67,10 @@ function topbar(sec, parts) {
 }
 
 function adminLayout(parts) {
-  const sec = parts[1] || 'dashboard';
+  let sec = parts[1] || 'dashboard';
+  // The first section the role may see, when the requested one is not allowed (or unknown).
+  const firstAllowed = NAV.find((n) => canView(n.id))?.id || 'dashboard';
+  if (!canView(sec) && sec === 'dashboard') sec = firstAllowed;
   const pages = {
     dashboard: () => pageDashboard(),
     orders: () => (parts[2] ? pageOrderDetail(parts[2]) : pageOrders()),
@@ -75,9 +79,19 @@ function adminLayout(parts) {
     pricing: () => pagePricing(),
     reports: () => pageReports(),
     settings: () => pageSettings(),
+    users: () => pageUsers(),
   };
-  const page = (pages[sec] || pages.dashboard)();
-  return `<div class="shell">${sidebar(pages[sec] ? sec : 'dashboard')}<div class="main">${topbar(sec, parts)}<div class="content">${page}</div></div></div>`;
+  let page;
+  if (!pages[sec]) sec = firstAllowed;
+  if (!canView(sec)) {
+    page = emptyState('lock', tr('Нямате достъп до този раздел', 'You have no access to this section'), tr(`Ролята „${loc(roleOf()?.name)}“ не включва този раздел. Правата се дават от администратор.`, `The role “${loc(roleOf()?.name)}” does not include this section. An administrator grants rights.`), btn(tr('Към началото', 'To the start'), { href: '#/admin' }));
+  } else {
+    page = pages[sec]();
+    // View only: the page is shown, changes are refused (refusedAction) and the edit controls are off.
+    const writes = (WRITE_ACTIONS[sec] || []).map((a) => `.view-only [data-action="${a}"]`).join(',');
+    if (!canEdit(sec)) page = `${writes ? `<style>${writes}{opacity:.45;pointer-events:none}</style>` : ''}<div class="callout slate mb-4 no-print">${ic('eye', 16)}<div>${tr(`<b>Само преглед.</b> Ролята „${esc(loc(roleOf()?.name))}“ не позволява промени в този раздел.`, `<b>View only.</b> The role “${esc(loc(roleOf()?.name))}” does not allow changes in this section.`)}</div></div><div class="view-only">${page}</div>`;
+  }
+  return `<div class="shell">${sidebar(sec)}<div class="main">${topbar(sec, parts)}<div class="content">${page}</div></div></div>`;
 }
 
 /* ---------- Demo bar ---------- */
@@ -89,8 +103,9 @@ function demoBar(view) {
     <div class="spacer"></div>
     <div class="seg">
       <button type="button" class="${view === 'admin' ? 'on' : ''}" data-action="switchView" data-view="admin">${ic('monitor', 15)} ${tr('Админ панел', 'Admin panel')}</button>
-      <button type="button" class="${view === 'partner' ? 'on' : ''}" data-action="switchView" data-view="partner">${ic('users', 15)} ${tr('Потребители', 'Users')}</button>
+      <button type="button" class="${view === 'partner' ? 'on' : ''}" data-action="switchView" data-view="partner">${ic('users', 15)} ${tr('Портал за клиенти', 'Customer portal')}</button>
     </div>
+    ${view === 'admin' ? `<select data-onchange="switchStaff" aria-label="${esc(tr('Кой е влязъл в админ панела', 'Who is signed in to the admin panel'))}">${options(state.staff.filter((s) => s.active !== false), currentAdmin().id, (s) => `${tr('Влязъл като', 'Signed in as')}: ${s.name} — ${loc(roleOf(s)?.name)}`)}</select>` : ''}
     ${view === 'partner' ? `<select data-onchange="switchPartner" aria-label="${esc(tr('Кой разглежда сайта', 'Who is browsing'))}"><option value="__guest" ${isLoggedIn() ? '' : 'selected'}>${esc(tr('Не е влязъл — екран за вход', 'Not signed in — sign-in screen'))}</option>${options(partners, isLoggedIn() ? currentPartner().id : '', (p) => `${tr('Влязъл като', 'Signed in as')}: ${p.name}`)}</select>` : ''}
     <div class="spacer"></div>
     <button type="button" class="btn-demo" data-action="askReset">${ic('reset', 14)} ${tr('Нулирай демото', 'Reset demo')}</button>
@@ -119,7 +134,7 @@ function render() {
     saveState();
   }
   document.documentElement.lang = state.lang;
-  document.title = `${state.theme.shopName} — ${view === 'partner' ? tr('Потребители', 'Users') : tr('Админ панел', 'Admin panel')} (${tr('демо', 'demo')})`;
+  document.title = `${state.theme.shopName} — ${view === 'partner' ? tr('Портал за клиенти', 'Customer portal') : tr('Админ панел', 'Admin panel')} (${tr('демо', 'demo')})`;
 
   // Keep focus and caret in inputs that re-render while typing.
   const ae = document.activeElement;
@@ -147,9 +162,16 @@ function render() {
       history.replaceState(null, '', '#/partner/home');
       sub = 'home';
     }
-    page = sub === 'orders' ? pageMyOrders() : sub === 'order' ? pageQuickOrder() : pageSiteHome();
+    page = sub === 'orders' ? pageMyOrders() : sub === 'order' ? pageQuickOrder() : sub === 'product' ? pageProduct(parts[2]) : pageSiteHome();
   } else page = adminLayout(parts);
+  // Horizontal lists (the promotions carousel) keep their position when the page re-renders.
+  const keep = {};
+  document.querySelectorAll('[data-keep-scroll]').forEach((el) => (keep[el.dataset.keepScroll] = el.scrollLeft));
   document.getElementById('app').innerHTML = demoBar(view) + page;
+  document.querySelectorAll('[data-keep-scroll]').forEach((el) => {
+    if (keep[el.dataset.keepScroll] != null && _lastPath === parts.join('/')) el.scrollLeft = keep[el.dataset.keepScroll];
+  });
+  syncCarousels();
   renderModal();
 
   if (fk) {
@@ -189,6 +211,16 @@ ACTIONS.switchView = (d) => {
     ui.lastPartnerHash = location.hash.startsWith('#/partner') ? location.hash : ui.lastPartnerHash;
     location.hash = ui.lastAdminHash || '#/admin';
   }
+};
+ACTIONS.switchStaff = (d, el) => {
+  state.session.adminId = el.value;
+  ui.notifOpen = false;
+  // A section the new role may not see: back to the start.
+  const sec = parseRoute().parts[1] || 'dashboard';
+  if (!canView(sec)) location.hash = '#/admin';
+  commit();
+  const s = currentAdmin();
+  toast(tr(`Влязохте като ${s.name} — роля „${loc(roleOf(s)?.name)}“. Менюто показва само разрешеното.`, `Signed in as ${s.name} — role “${loc(roleOf(s)?.name)}”. The menu shows only what is allowed.`), 'info');
 };
 ACTIONS.switchPartner = (d, el) => {
   if (el.value === '__guest') return logout();
@@ -269,6 +301,7 @@ document.addEventListener('click', (e) => {
   const fn = ACTIONS[el.dataset.action];
   if (!fn) return;
   if (el.tagName === 'A') e.preventDefault();
+  if (refusedAction(el.dataset.action)) return;
   fn(el.dataset, el, e);
 });
 
@@ -276,7 +309,9 @@ document.addEventListener('input', (e) => {
   const el = e.target;
   if (!el.dataset) return;
   if (el.dataset.bind) setBound(el);
-  if (el.dataset.oninput && ACTIONS[el.dataset.oninput]) ACTIONS[el.dataset.oninput](el.dataset, el, e);
+  if (el.dataset.oninput && ACTIONS[el.dataset.oninput]) {
+    if (!refusedAction(el.dataset.oninput)) ACTIONS[el.dataset.oninput](el.dataset, el, e);
+  }
   else if (el.dataset.bind && 'rerender' in el.dataset && isTextLike(el)) render();
 });
 
@@ -289,7 +324,10 @@ document.addEventListener('change', (e) => {
     setTimeout(flushHold, 600);
   }
   if (el.dataset.bind) setBound(el);
-  if (el.dataset.onchange && ACTIONS[el.dataset.onchange]) ACTIONS[el.dataset.onchange](el.dataset, el, e);
+  if (el.dataset.onchange && ACTIONS[el.dataset.onchange]) {
+    if (refusedAction(el.dataset.onchange)) render(); // put the shown value back
+    else ACTIONS[el.dataset.onchange](el.dataset, el, e);
+  }
   else if ('rerender' in el.dataset && !isTextLike(el)) render();
 });
 
