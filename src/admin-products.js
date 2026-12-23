@@ -112,8 +112,8 @@ function pageProductEdit(id) {
       <td><div class="stack-sm" style="min-width:200px"><div class="row">${langOn() ? '<span class="lang-tag">BG</span>' : ''}<input class="input sm ${inv(`v${i}name`)}" value="${esc(v.name.bg)}" data-bind="ui.pd.variants.${i}.name.bg" placeholder="Опаковка ~700 г"></div>${langOn() ? `<div class="row"><span class="lang-tag">EN</span><input class="input sm ${inv(`v${i}name`)}" value="${esc(v.name.en)}" data-bind="ui.pd.variants.${i}.name.en" placeholder="Pack ~700 g"></div>` : ''}
         <div class="row" title="${esc(tr('Колко съдържа една единица, например 0,7 кг в опаковка', 'How much one unit contains, e.g. 0.7 kg in a pack'))}"><span class="tiny muted" style="width:62px">${tr('Съдържание', 'Content')}</span><input class="input sm num-in" style="width:58px" value="${esc(v.contentStr)}" data-bind="ui.pd.variants.${i}.contentStr" placeholder="0,7"><select class="select sm" style="width:62px" data-bind="ui.pd.variants.${i}.contentUnit">${options(state.units.filter((u) => u.dimension !== 'count'), v.contentUnit, (u) => loc(u.abbr))}</select><label class="check tiny"><input type="checkbox" ${v.contentApprox ? 'checked' : ''} data-bind="ui.pd.variants.${i}.contentApprox"> ${tr('прибл.', 'approx.')}</label></div></div></td>
       <td><select class="select sm" style="width:78px" data-bind="ui.pd.variants.${i}.unitId">${options(state.units, v.unitId, (u) => loc(u.abbr))}</select></td>
-      <td><input class="input sm num-in" style="width:54px" value="${esc(v.min)}" data-bind="ui.pd.variants.${i}.min"></td>
-      <td><input class="input sm num-in" style="width:54px" value="${esc(v.step)}" data-bind="ui.pd.variants.${i}.step"></td>
+      ${state.modules.minQuantity ? `<td><input class="input sm num-in" style="width:54px" value="${esc(v.min)}" data-bind="ui.pd.variants.${i}.min"></td>
+      <td><input class="input sm num-in" style="width:54px" value="${esc(v.step)}" data-bind="ui.pd.variants.${i}.step"></td>` : ''}
       <td><div class="input-suffix" style="width:96px"><input class="input sm num-in ${inv(`v${i}price`)}" value="${esc(v.priceStr)}" data-bind="ui.pd.variants.${i}.priceStr" placeholder="0,00"><span>€</span></div><select class="select sm mt-1" style="width:96px" data-bind="ui.pd.variants.${i}.priceBasis" title="${esc(tr('Цената е за', 'Price is per'))}"><option value="unit" ${v.priceBasis !== 'content' ? 'selected' : ''}>${tr('за брой', 'per piece')}</option><option value="content" ${v.priceBasis === 'content' ? 'selected' : ''}>${tr('за кг/л', 'per kg/l')}</option></select></td>
       ${state.modules.inventory ? `<td><label class="check small"><input type="checkbox" ${v.availableDraft !== false ? 'checked' : ''} data-bind="ui.pd.variants.${i}.availableDraft"> ${tr('Наличен', 'Available')}</label></td>` : ''}
       <td class="right">${btn('', { action: 'pdDelVariant', data: { i }, icon: 'trash', variant: 'ghost', size: 'sm', title: tr('Премахни', 'Remove'), disabled: d.variants.length === 1 })}</td>
@@ -176,7 +176,7 @@ function pageProductEdit(id) {
     <div class="mt-4">
         ${card(
           tr('Разфасовки', 'Pack sizes'),
-          `<div class="table-wrap"><table class="table compact tight"><thead><tr><th>${tr('Код', 'Code')}</th><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Мярка', 'Unit')}</th><th>${tr('Мин.', 'Min')}</th><th>${tr('Стъпка', 'Step')}</th><th>${tr('Базова цена', 'Base price')}</th>${state.modules.inventory ? `<th>${tr('Наличност', 'Stock')}</th>` : ''}<th></th></tr></thead><tbody>${variants}</tbody></table></div>
+          `<div class="table-wrap"><table class="table compact tight"><thead><tr><th>${tr('Код', 'Code')}</th><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Мярка', 'Unit')}</th>${state.modules.minQuantity ? `<th>${tr('Мин.', 'Min')}</th><th>${tr('Стъпка', 'Step')}</th>` : ''}<th>${tr('Базова цена', 'Base price')}</th>${state.modules.inventory ? `<th>${tr('Наличност', 'Stock')}</th>` : ''}<th></th></tr></thead><tbody>${variants}</tbody></table></div>
           ${Object.keys(e).some((k) => k.startsWith('v')) ? `<div class="err mt-2">${langOn() ? tr('Всяка разфасовка трябва да има код, име на двата езика и цена.', 'Each pack size needs a code, a name in both languages and a price.') : tr('Всяка разфасовка трябва да има код, име и цена.', 'Each pack size needs a code, a name and a price.')}</div>` : ''}
           <div class="row between mt-3">${btn(tr('Добави разфасовка', 'Add pack size'), { action: 'pdAddVariant', icon: 'plus', size: 'sm' })}<span class="hint">${tr('Базовата цена е без ДДС. Цената за всяка ценова група е в „Цени → Ценова листа“. Без отметка „Наличен“ разфасовката се показва като „Неналичен в момента“ и не може да се поръча.', 'The base price excludes VAT. The price for each price group is in “Prices → Price list”. Without “Available” the pack shows as “Not available at the moment” and cannot be ordered.')}</span></div>`,
           { sub: tr('Всяка разфасовка е отделен ред в бързата поръчка на партньора.', "Each pack size is a separate row in the partner's quick order.") },
@@ -259,8 +259,10 @@ ACTIONS.pdSave = () => {
   if (!p.images.length) p.images = [{ id: uid('img'), src: productArt({ 'c-cheese': 'cheese', 'c-kash': 'kashkaval', 'c-yog': 'yogurt' }[p.categoryId] || 'butter') }];
   p.variants = p.variants.map((v) => {
     const unit = unitOf(v.unitId);
-    const min = Math.max(unit.fractional ? 0.001 : 1, parseQty(v.min) || 1);
-    const step = Math.max(unit.fractional ? 0.001 : 1, parseQty(v.step) || 1);
+    // Without the minimum-quantity module every pack is ordered from one unit (a fraction for fractional units).
+    const floor = unit.fractional ? 0.001 : 1;
+    const min = state.modules.minQuantity ? Math.max(floor, parseQty(v.min) || 1) : floor;
+    const step = state.modules.minQuantity ? Math.max(floor, parseQty(v.step) || 1) : floor;
     const cq = parseQty(v.contentStr);
     const content = cq > 0 ? { qty: roundQty(cq), unitId: v.contentUnit, approx: !!v.contentApprox } : null;
     return { id: v.id, sku: v.sku.trim(), name: { bg: v.name.bg.trim(), en: v.name.en.trim() }, unitId: v.unitId, min, step, basePrice: parseMoney(v.priceStr), priceBasis: v.priceBasis === 'content' && content ? 'content' : 'unit', content, available: v.availableDraft !== false, stock: null };

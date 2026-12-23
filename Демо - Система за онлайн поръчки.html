@@ -1174,7 +1174,7 @@ const XLSX = (() => {
    packs with an approximate content, stock. Staff roles: Администратор (everything) and Мениджър (no product and
    price management). */
 
-const SCHEMA = 14;
+const SCHEMA = 15;
 
 function defaultSite() {
   return {
@@ -1220,7 +1220,8 @@ function seedState() {
     // Enabled by us per installation (A15). documents: no delivery note — Microinvest issues the sales documents (Р44).
     // languages off: Bulgarian only (Р21, Р46). orderNotes: staff notes on an order, e.g. a product refused at delivery.
     // promotions on: the partner sees the old price struck through, the new price and the label „Промо“.
-    modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true },
+    // minQuantity off: no minimum quantity or step per pack — every pack from 1 piece; only the minimum order value.
+    modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true, minQuantity: false },
     vatRate: 20,
     company: {
       name: 'Мандра Демо ООД',
@@ -1345,19 +1346,19 @@ function seedState() {
       [['v-5a', 'KP-03', pk(300), 'pc', 1, 1, 1290, [0.3, 'kg', true], 8, 'content']]),
     P('p-6', bi('Кисело мляко 3,6%', 'Yogurt 3.6%'), 'c-yog', 'yogurt', ['top'],
       bi('Кисело мляко с жива закваска, 3,6% масленост.', 'Live-culture yogurt, 3.6% fat.'),
-      [['v-6a', 'KM36-400', bi('Кофичка 400 г', 'Cup 400 g'), 'pc', 6, 6, 95, [0.4, 'kg', false], 900], ['v-6b', 'KM36-3', bi('Кофа 3 кг', 'Tub 3 kg'), 'pc', 1, 1, 640, [3, 'kg', false], 60]]),
+      [['v-6a', 'KM36-400', bi('Кофичка 400 г', 'Cup 400 g'), 'pc', 1, 1, 95, [0.4, 'kg', false], 900], ['v-6b', 'KM36-3', bi('Кофа 3 кг', 'Tub 3 kg'), 'pc', 1, 1, 640, [3, 'kg', false], 60]]),
     P('p-7', bi('Кисело мляко 2%', 'Yogurt 2%'), 'c-yog', 'yogurt', [],
       bi('Кисело мляко с жива закваска, 2% масленост.', 'Live-culture yogurt, 2% fat.'),
-      [['v-7a', 'KM2-400', bi('Кофичка 400 г', 'Cup 400 g'), 'pc', 6, 6, 85, [0.4, 'kg', false], 600]]),
+      [['v-7a', 'KM2-400', bi('Кофичка 400 г', 'Cup 400 g'), 'pc', 1, 1, 85, [0.4, 'kg', false], 600]]),
     P('p-8', bi('Масло краве 82%', 'Butter 82%'), 'c-other', 'butter', ['new'],
       bi('Краве масло, 82% масленост.', 'Cow butter, 82% fat.'),
-      [['v-8a', 'MS-125', bi('Пакет 125 г', 'Pack 125 g'), 'pc', 5, 5, 210, [0.125, 'kg', false], 200]]),
+      [['v-8a', 'MS-125', bi('Пакет 125 г', 'Pack 125 g'), 'pc', 1, 1, 210, [0.125, 'kg', false], 200]]),
     P('p-9', bi('Извара', 'Curd cheese'), 'c-other', 'curd', [],
       bi('Прясна извара, подходяща за баница и десерти.', 'Fresh curd cheese for pastries and desserts.'),
       [['v-9a', 'IZ-500', bi('Кофичка 500 г', 'Cup 500 g'), 'pc', 1, 1, 180, [0.5, 'kg', false], 120]]),
     P('p-10', bi('Прясно мляко 3%', 'Fresh milk 3%'), 'c-other', 'milk', [],
       bi('Пастьоризирано прясно мляко, 3% масленост.', 'Pasteurised fresh milk, 3% fat.'),
-      [['v-10a', 'PM-1L', bi('Бутилка 1 л', 'Bottle 1 l'), 'pc', 6, 6, 135, [1, 'l', false], 480]]),
+      [['v-10a', 'PM-1L', bi('Бутилка 1 л', 'Bottle 1 l'), 'pc', 1, 1, 135, [1, 'l', false], 480]]),
   ];
   // Price list: an individual price per product for each group (rounded to 5 cents to look like real lists).
   for (const p of s.products) {
@@ -3375,8 +3376,8 @@ function pageProductEdit(id) {
       <td><div class="stack-sm" style="min-width:200px"><div class="row">${langOn() ? '<span class="lang-tag">BG</span>' : ''}<input class="input sm ${inv(`v${i}name`)}" value="${esc(v.name.bg)}" data-bind="ui.pd.variants.${i}.name.bg" placeholder="Опаковка ~700 г"></div>${langOn() ? `<div class="row"><span class="lang-tag">EN</span><input class="input sm ${inv(`v${i}name`)}" value="${esc(v.name.en)}" data-bind="ui.pd.variants.${i}.name.en" placeholder="Pack ~700 g"></div>` : ''}
         <div class="row" title="${esc(tr('Колко съдържа една единица, например 0,7 кг в опаковка', 'How much one unit contains, e.g. 0.7 kg in a pack'))}"><span class="tiny muted" style="width:62px">${tr('Съдържание', 'Content')}</span><input class="input sm num-in" style="width:58px" value="${esc(v.contentStr)}" data-bind="ui.pd.variants.${i}.contentStr" placeholder="0,7"><select class="select sm" style="width:62px" data-bind="ui.pd.variants.${i}.contentUnit">${options(state.units.filter((u) => u.dimension !== 'count'), v.contentUnit, (u) => loc(u.abbr))}</select><label class="check tiny"><input type="checkbox" ${v.contentApprox ? 'checked' : ''} data-bind="ui.pd.variants.${i}.contentApprox"> ${tr('прибл.', 'approx.')}</label></div></div></td>
       <td><select class="select sm" style="width:78px" data-bind="ui.pd.variants.${i}.unitId">${options(state.units, v.unitId, (u) => loc(u.abbr))}</select></td>
-      <td><input class="input sm num-in" style="width:54px" value="${esc(v.min)}" data-bind="ui.pd.variants.${i}.min"></td>
-      <td><input class="input sm num-in" style="width:54px" value="${esc(v.step)}" data-bind="ui.pd.variants.${i}.step"></td>
+      ${state.modules.minQuantity ? `<td><input class="input sm num-in" style="width:54px" value="${esc(v.min)}" data-bind="ui.pd.variants.${i}.min"></td>
+      <td><input class="input sm num-in" style="width:54px" value="${esc(v.step)}" data-bind="ui.pd.variants.${i}.step"></td>` : ''}
       <td><div class="input-suffix" style="width:96px"><input class="input sm num-in ${inv(`v${i}price`)}" value="${esc(v.priceStr)}" data-bind="ui.pd.variants.${i}.priceStr" placeholder="0,00"><span>€</span></div><select class="select sm mt-1" style="width:96px" data-bind="ui.pd.variants.${i}.priceBasis" title="${esc(tr('Цената е за', 'Price is per'))}"><option value="unit" ${v.priceBasis !== 'content' ? 'selected' : ''}>${tr('за брой', 'per piece')}</option><option value="content" ${v.priceBasis === 'content' ? 'selected' : ''}>${tr('за кг/л', 'per kg/l')}</option></select></td>
       ${state.modules.inventory ? `<td><label class="check small"><input type="checkbox" ${v.availableDraft !== false ? 'checked' : ''} data-bind="ui.pd.variants.${i}.availableDraft"> ${tr('Наличен', 'Available')}</label></td>` : ''}
       <td class="right">${btn('', { action: 'pdDelVariant', data: { i }, icon: 'trash', variant: 'ghost', size: 'sm', title: tr('Премахни', 'Remove'), disabled: d.variants.length === 1 })}</td>
@@ -3439,7 +3440,7 @@ function pageProductEdit(id) {
     <div class="mt-4">
         ${card(
           tr('Разфасовки', 'Pack sizes'),
-          `<div class="table-wrap"><table class="table compact tight"><thead><tr><th>${tr('Код', 'Code')}</th><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Мярка', 'Unit')}</th><th>${tr('Мин.', 'Min')}</th><th>${tr('Стъпка', 'Step')}</th><th>${tr('Базова цена', 'Base price')}</th>${state.modules.inventory ? `<th>${tr('Наличност', 'Stock')}</th>` : ''}<th></th></tr></thead><tbody>${variants}</tbody></table></div>
+          `<div class="table-wrap"><table class="table compact tight"><thead><tr><th>${tr('Код', 'Code')}</th><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Мярка', 'Unit')}</th>${state.modules.minQuantity ? `<th>${tr('Мин.', 'Min')}</th><th>${tr('Стъпка', 'Step')}</th>` : ''}<th>${tr('Базова цена', 'Base price')}</th>${state.modules.inventory ? `<th>${tr('Наличност', 'Stock')}</th>` : ''}<th></th></tr></thead><tbody>${variants}</tbody></table></div>
           ${Object.keys(e).some((k) => k.startsWith('v')) ? `<div class="err mt-2">${langOn() ? tr('Всяка разфасовка трябва да има код, име на двата езика и цена.', 'Each pack size needs a code, a name in both languages and a price.') : tr('Всяка разфасовка трябва да има код, име и цена.', 'Each pack size needs a code, a name and a price.')}</div>` : ''}
           <div class="row between mt-3">${btn(tr('Добави разфасовка', 'Add pack size'), { action: 'pdAddVariant', icon: 'plus', size: 'sm' })}<span class="hint">${tr('Базовата цена е без ДДС. Цената за всяка ценова група е в „Цени → Ценова листа“. Без отметка „Наличен“ разфасовката се показва като „Неналичен в момента“ и не може да се поръча.', 'The base price excludes VAT. The price for each price group is in “Prices → Price list”. Without “Available” the pack shows as “Not available at the moment” and cannot be ordered.')}</span></div>`,
           { sub: tr('Всяка разфасовка е отделен ред в бързата поръчка на партньора.', "Each pack size is a separate row in the partner's quick order.") },
@@ -3522,8 +3523,10 @@ ACTIONS.pdSave = () => {
   if (!p.images.length) p.images = [{ id: uid('img'), src: productArt({ 'c-cheese': 'cheese', 'c-kash': 'kashkaval', 'c-yog': 'yogurt' }[p.categoryId] || 'butter') }];
   p.variants = p.variants.map((v) => {
     const unit = unitOf(v.unitId);
-    const min = Math.max(unit.fractional ? 0.001 : 1, parseQty(v.min) || 1);
-    const step = Math.max(unit.fractional ? 0.001 : 1, parseQty(v.step) || 1);
+    // Without the minimum-quantity module every pack is ordered from one unit (a fraction for fractional units).
+    const floor = unit.fractional ? 0.001 : 1;
+    const min = state.modules.minQuantity ? Math.max(floor, parseQty(v.min) || 1) : floor;
+    const step = state.modules.minQuantity ? Math.max(floor, parseQty(v.step) || 1) : floor;
     const cq = parseQty(v.contentStr);
     const content = cq > 0 ? { qty: roundQty(cq), unitId: v.contentUnit, approx: !!v.contentApprox } : null;
     return { id: v.id, sku: v.sku.trim(), name: { bg: v.name.bg.trim(), en: v.name.en.trim() }, unitId: v.unitId, min, step, basePrice: parseMoney(v.priceStr), priceBasis: v.priceBasis === 'content' && content ? 'content' : 'unit', content, available: v.availableDraft !== false, stock: null };
@@ -4903,7 +4906,7 @@ function pageProduct(id) {
   const rows = pr.variants
     .map((v) => {
       const price = computePrice(v.id, p.priceCategoryId, 0);
-      return `<tr><td><div class="cell-main">${L(v.name)}</div><div class="cell-sub">${esc(v.sku)}</div></td><td class="nowrap">${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}</td>
+      return `<tr><td><div class="cell-main">${L(v.name)}</div><div class="cell-sub">${esc(v.sku)}</div></td>${state.modules.minQuantity ? `<td class="nowrap">${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}</td>` : ''}
         <td class="right nowrap">${priceWithPromo(price, v)}${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td></tr>`;
     })
     .join('');
@@ -4918,7 +4921,7 @@ function pageProduct(id) {
         ${promo ? `<div class="callout amber">${ic('tag', 16)}<div>${tr(`Промоция −${num(promo.percent, 2)}% до ${fmtDate(promo.to)}.`, `Promotion −${num(promo.percent, 2)}% until ${fmtDate(promo.to)}.`)}</div></div>` : ''}
         <div class="card pad">${packPicker(pr, p)}</div>
         ${inDraft.length ? `<div class="callout">${ic('cart', 16)}<div>${tr('Във вашата поръчка', 'In your order')}: ${inDraft.map((v) => `${L(v.name)} — ${esc(qtyWithContent(v.id, draftOf(p).lines[v.id]))}`).join('; ')}</div></div>` : ''}
-        <table class="table compact"><thead><tr><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Количество', 'Quantity')}</th><th class="right">${tr('Цена с ДДС', 'Price incl. VAT')}</th></tr></thead><tbody>${rows}</tbody></table>
+        <table class="table compact"><thead><tr><th>${tr('Разфасовка', 'Pack size')}</th>${state.modules.minQuantity ? `<th>${tr('Количество', 'Quantity')}</th>` : ''}<th class="right">${tr('Цена с ДДС', 'Price incl. VAT')}</th></tr></thead><tbody>${rows}</tbody></table>
         <div class="row wrap">${btn(tr('Към бързата поръчка', 'Go to quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}${btn(tr('Към каталога', 'To the catalogue'), { href: '#/partner/home', icon: 'arrowLeft' })}</div>
         <div class="hint">${tr('Добавеното тук влиза в същата чернова, която виждате в „Бърза поръчка“ — и в другия раздел на браузъра.', 'What you add here goes into the same draft you see in “Quick order” — also in the other browser tab.')}</div>
       </div>
@@ -5195,7 +5198,7 @@ function pageQuickOrder() {
             : `<span>${L(v.name)}</span>`;
         return `<tr class="${qty > 0 ? 'has-qty' : ''}">
           ${productCell}
-          <td>${packCell}<div class="tiny muted mt-1">${esc(v.sku)} · ${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}</div>${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td>
+          <td>${packCell}<div class="tiny muted mt-1">${esc(v.sku)}${state.modules.minQuantity ? ` · ${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}` : ''}</div>${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td>
           <td class="right nowrap"><div class="strong num">${money(withVat(price.unit))} <span class="muted small" style="font-weight:400">/ ${esc(u)}</span></div>${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${price.tier || price.promo ? `<div class="strike small num">${money(withVat(price.listUnit))}</div>` : ''}</td>
           <td>${
             out
@@ -5361,7 +5364,7 @@ ACTIONS.qoCommit = (dd, el) => {
   if (q < variant.min) q = variant.min;
   else q = roundQty(variant.min + Math.ceil(roundQty((q - variant.min) / variant.step) - 1e-9) * variant.step);
   setDraftQty(p, dd.id, q);
-  if (q !== typed) toast(tr(`Количеството е закръглено до ${qtyU(q, variant.unitId)} (мин. ${qtyU(variant.min, variant.unitId)}, стъпка ${num(variant.step)}).`, `Quantity adjusted to ${qtyU(q, variant.unitId)} (min ${qtyU(variant.min, variant.unitId)}, step ${num(variant.step)}).`), 'info');
+  if (q !== typed) toast(state.modules.minQuantity ? tr(`Количеството е закръглено до ${qtyU(q, variant.unitId)} (мин. ${qtyU(variant.min, variant.unitId)}, стъпка ${num(variant.step)}).`, `Quantity adjusted to ${qtyU(q, variant.unitId)} (min ${qtyU(variant.min, variant.unitId)}, step ${num(variant.step)}).`) : tr(`Количеството е закръглено до ${qtyU(q, variant.unitId)}.`, `Quantity rounded to ${qtyU(q, variant.unitId)}.`), 'info');
   commit();
 };
 ACTIONS.qoStep = (dd) => {

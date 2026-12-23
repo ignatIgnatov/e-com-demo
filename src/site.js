@@ -196,7 +196,7 @@ function pageProduct(id) {
   const rows = pr.variants
     .map((v) => {
       const price = computePrice(v.id, p.priceCategoryId, 0);
-      return `<tr><td><div class="cell-main">${L(v.name)}</div><div class="cell-sub">${esc(v.sku)}</div></td><td class="nowrap">${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}</td>
+      return `<tr><td><div class="cell-main">${L(v.name)}</div><div class="cell-sub">${esc(v.sku)}</div></td>${state.modules.minQuantity ? `<td class="nowrap">${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}</td>` : ''}
         <td class="right nowrap">${priceWithPromo(price, v)}${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td></tr>`;
     })
     .join('');
@@ -211,7 +211,7 @@ function pageProduct(id) {
         ${promo ? `<div class="callout amber">${ic('tag', 16)}<div>${tr(`Промоция −${num(promo.percent, 2)}% до ${fmtDate(promo.to)}.`, `Promotion −${num(promo.percent, 2)}% until ${fmtDate(promo.to)}.`)}</div></div>` : ''}
         <div class="card pad">${packPicker(pr, p)}</div>
         ${inDraft.length ? `<div class="callout">${ic('cart', 16)}<div>${tr('Във вашата поръчка', 'In your order')}: ${inDraft.map((v) => `${L(v.name)} — ${esc(qtyWithContent(v.id, draftOf(p).lines[v.id]))}`).join('; ')}</div></div>` : ''}
-        <table class="table compact"><thead><tr><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Количество', 'Quantity')}</th><th class="right">${tr('Цена с ДДС', 'Price incl. VAT')}</th></tr></thead><tbody>${rows}</tbody></table>
+        <table class="table compact"><thead><tr><th>${tr('Разфасовка', 'Pack size')}</th>${state.modules.minQuantity ? `<th>${tr('Количество', 'Quantity')}</th>` : ''}<th class="right">${tr('Цена с ДДС', 'Price incl. VAT')}</th></tr></thead><tbody>${rows}</tbody></table>
         <div class="row wrap">${btn(tr('Към бързата поръчка', 'Go to quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}${btn(tr('Към каталога', 'To the catalogue'), { href: '#/partner/home', icon: 'arrowLeft' })}</div>
         <div class="hint">${tr('Добавеното тук влиза в същата чернова, която виждате в „Бърза поръчка“ — и в другия раздел на браузъра.', 'What you add here goes into the same draft you see in “Quick order” — also in the other browser tab.')}</div>
       </div>

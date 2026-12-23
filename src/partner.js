@@ -124,7 +124,7 @@ function pageQuickOrder() {
             : `<span>${L(v.name)}</span>`;
         return `<tr class="${qty > 0 ? 'has-qty' : ''}">
           ${productCell}
-          <td>${packCell}<div class="tiny muted mt-1">${esc(v.sku)} · ${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}</div>${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td>
+          <td>${packCell}<div class="tiny muted mt-1">${esc(v.sku)}${state.modules.minQuantity ? ` · ${tr('мин.', 'min')} ${esc(qtyU(v.min, v.unitId))}${v.step !== v.min ? `, ${tr('стъпка', 'step')} ${esc(num(v.step))}` : ''}` : ''}</div>${stockBadge(v) ? `<div class="mt-1">${stockBadge(v)}</div>` : ''}</td>
           <td class="right nowrap"><div class="strong num">${money(withVat(price.unit))} <span class="muted small" style="font-weight:400">/ ${esc(u)}</span></div>${basisNote(price, true) ? `<div class="tiny muted">${esc(basisNote(price, true))}</div>` : ''}${price.tier || price.promo ? `<div class="strike small num">${money(withVat(price.listUnit))}</div>` : ''}</td>
           <td>${
             out
@@ -290,7 +290,7 @@ ACTIONS.qoCommit = (dd, el) => {
   if (q < variant.min) q = variant.min;
   else q = roundQty(variant.min + Math.ceil(roundQty((q - variant.min) / variant.step) - 1e-9) * variant.step);
   setDraftQty(p, dd.id, q);
-  if (q !== typed) toast(tr(`Количеството е закръглено до ${qtyU(q, variant.unitId)} (мин. ${qtyU(variant.min, variant.unitId)}, стъпка ${num(variant.step)}).`, `Quantity adjusted to ${qtyU(q, variant.unitId)} (min ${qtyU(variant.min, variant.unitId)}, step ${num(variant.step)}).`), 'info');
+  if (q !== typed) toast(state.modules.minQuantity ? tr(`Количеството е закръглено до ${qtyU(q, variant.unitId)} (мин. ${qtyU(variant.min, variant.unitId)}, стъпка ${num(variant.step)}).`, `Quantity adjusted to ${qtyU(q, variant.unitId)} (min ${qtyU(variant.min, variant.unitId)}, step ${num(variant.step)}).`) : tr(`Количеството е закръглено до ${qtyU(q, variant.unitId)}.`, `Quantity rounded to ${qtyU(q, variant.unitId)}.`), 'info');
   commit();
 };
 ACTIONS.qoStep = (dd) => {

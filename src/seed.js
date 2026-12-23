@@ -4,7 +4,7 @@
    packs with an approximate content, stock. Staff roles: Администратор (everything) and Мениджър (no product and
    price management). */
 
-const SCHEMA = 14;
+const SCHEMA = 15;
 
 function defaultSite() {
   return {
@@ -50,7 +50,8 @@ function seedState() {
     // Enabled by us per installation (A15). documents: no delivery note — Microinvest issues the sales documents (Р44).
     // languages off: Bulgarian only (Р21, Р46). orderNotes: staff notes on an order, e.g. a product refused at delivery.
     // promotions on: the partner sees the old price struck through, the new price and the label „Промо“.
-    modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true },
+    // minQuantity off: no minimum quantity or step per pack — every pack from 1 piece; only the minimum order value.
+    modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true, minQuantity: false },
     vatRate: 20,
     company: {
       name: 'Мандра Демо ООД',
@@ -175,19 +176,19 @@ function seedState() {
       [['v-5a', 'KP-03', pk(300), 'pc', 1, 1, 1290, [0.3, 'kg', true], 8, 'content']]),
     P('p-6', bi('Кисело мляко 3,6%', 'Yogurt 3.6%'), 'c-yog', 'yogurt', ['top'],
       bi('Кисело мляко с жива закваска, 3,6% масленост.', 'Live-culture yogurt, 3.6% fat.'),
-      [['v-6a', 'KM36-400', bi('Кофичка 400 г', 'Cup 400 g'), 'pc', 6, 6, 95, [0.4, 'kg', false], 900], ['v-6b', 'KM36-3', bi('Кофа 3 кг', 'Tub 3 kg'), 'pc', 1, 1, 640, [3, 'kg', false], 60]]),
+      [['v-6a', 'KM36-400', bi('Кофичка 400 г', 'Cup 400 g'), 'pc', 1, 1, 95, [0.4, 'kg', false], 900], ['v-6b', 'KM36-3', bi('Кофа 3 кг', 'Tub 3 kg'), 'pc', 1, 1, 640, [3, 'kg', false], 60]]),
     P('p-7', bi('Кисело мляко 2%', 'Yogurt 2%'), 'c-yog', 'yogurt', [],
       bi('Кисело мляко с жива закваска, 2% масленост.', 'Live-culture yogurt, 2% fat.'),
-      [['v-7a', 'KM2-400', bi('Кофичка 400 г', 'Cup 400 g'), 'pc', 6, 6, 85, [0.4, 'kg', false], 600]]),
+      [['v-7a', 'KM2-400', bi('Кофичка 400 г', 'Cup 400 g'), 'pc', 1, 1, 85, [0.4, 'kg', false], 600]]),
     P('p-8', bi('Масло краве 82%', 'Butter 82%'), 'c-other', 'butter', ['new'],
       bi('Краве масло, 82% масленост.', 'Cow butter, 82% fat.'),
-      [['v-8a', 'MS-125', bi('Пакет 125 г', 'Pack 125 g'), 'pc', 5, 5, 210, [0.125, 'kg', false], 200]]),
+      [['v-8a', 'MS-125', bi('Пакет 125 г', 'Pack 125 g'), 'pc', 1, 1, 210, [0.125, 'kg', false], 200]]),
     P('p-9', bi('Извара', 'Curd cheese'), 'c-other', 'curd', [],
       bi('Прясна извара, подходяща за баница и десерти.', 'Fresh curd cheese for pastries and desserts.'),
       [['v-9a', 'IZ-500', bi('Кофичка 500 г', 'Cup 500 g'), 'pc', 1, 1, 180, [0.5, 'kg', false], 120]]),
     P('p-10', bi('Прясно мляко 3%', 'Fresh milk 3%'), 'c-other', 'milk', [],
       bi('Пастьоризирано прясно мляко, 3% масленост.', 'Pasteurised fresh milk, 3% fat.'),
-      [['v-10a', 'PM-1L', bi('Бутилка 1 л', 'Bottle 1 l'), 'pc', 6, 6, 135, [1, 'l', false], 480]]),
+      [['v-10a', 'PM-1L', bi('Бутилка 1 л', 'Bottle 1 l'), 'pc', 1, 1, 135, [1, 'l', false], 480]]),
   ];
   // Price list: an individual price per product for each group (rounded to 5 cents to look like real lists).
   for (const p of s.products) {
