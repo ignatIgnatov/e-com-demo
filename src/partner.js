@@ -206,7 +206,7 @@ function pageQuickOrder() {
       <div class="delivery-strip">${ic('truck', 16)}<span>${tr('Следваща доставка', 'Next delivery')}: <b>${esc(fmtDateLong(nextDelivery))}</b> · ${tr(`поръчки до ${state.notify.cutoff} ч. предния ден`, `order by ${state.notify.cutoff} the day before`)}</span></div>
       ${minOrder ? `<div class="delivery-strip">${ic('cart', 16)}<span>${tr('Минимална поръчка', 'Minimum order')}: <b>${money(minOrder)}</b> ${tr('с ДДС', 'incl. VAT')}</span></div>` : ''}
     </div>
-    ${state.modules.promoCarouselQuickOrder !== false ? promoCarousel(p) : ''}
+    ${state.modules.promoCarouselQuickOrder !== false ? promoCarousel(p, { compact: true }) : ''}
     <div class="grid g-main-wide">
       <div class="stack">
         <div class="row wrap" style="gap:10px">

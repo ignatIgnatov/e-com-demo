@@ -99,13 +99,15 @@ ACTIONS.siteCat = (d) => {
 // same, so the jump is not seen.
 // The module setting „section_promotions.autoplay_seconds“ (default 5; 0 — only with the arrows).
 const PROMO_AUTO_MS = 5000;
-function promoCarousel(p) {
+/** compact: the lower variant above the quick order — the image on the left, quantity and button in one row. */
+function promoCarousel(p, { compact = false } = {}) {
   if (!state.modules.promoCarousel) return '';
   const items = promoProducts(p);
   if (!items.length) return '';
-  const cards = items.map(({ pr, promo }) => promoCard(pr, promo, p)).join('') + items.map(({ pr, promo }) => promoCard(pr, promo, p, true)).join('');
+  const card = compact ? promoCardCompact : promoCard;
+  const cards = items.map(({ pr, promo }) => card(pr, promo, p)).join('') + items.map(({ pr, promo }) => card(pr, promo, p, true)).join('');
   const arrow = (dir, icon, label) => `<button type="button" class="promo-arrow ${dir > 0 ? 'next' : 'prev'}" data-action="promoScroll" data-dir="${dir}" aria-label="${esc(label)}" title="${esc(label)}">${ic(icon, 20)}</button>`;
-  return `<section class="promo-strip mb-5">
+  return `<section class="promo-strip${compact ? ' compact mb-4' : ' mb-5'}">
     <div class="promo-head"><h2>${tr('Промоции', 'Promotions')}</h2><div class="small muted">${tr('Вашите цени с ДДС, до края на промоцията.', 'Your prices incl. VAT, until the end of the promotion.')}</div></div>
     <div class="promo-carousel">
       ${arrow(-1, 'chevronLeft', tr('Предишни продукти', 'Previous products'))}
@@ -117,7 +119,7 @@ function promoCarousel(p) {
 /** The width of one card with its gap, and of one whole set of products. */
 function promoGeometry(track) {
   const gap = parseFloat(getComputedStyle(track).columnGap) || 14;
-  const step = PROMO_CARD + gap;
+  const step = promoCardWidth(track) + gap;
   return { step, set: track.querySelectorAll('.promo-card:not(.clone)').length * step };
 }
 /** Back into the first set: the second set looks the same, so the jump is not seen. */
@@ -144,6 +146,8 @@ ACTIONS.promoScroll = (d, el) => {
  * no card is cut at the edges. When all products fit, the arrows hide and nothing moves.
  */
 const PROMO_CARD = 240;
+// The width of one card as drawn (the compact variant is wider and lower).
+const promoCardWidth = (track) => track.querySelector('.promo-card')?.getBoundingClientRect().width || PROMO_CARD;
 function syncCarousels() {
   document.querySelectorAll('.promo-carousel').forEach((box) => {
     const track = box.querySelector('.promo-track');
@@ -152,8 +156,9 @@ function syncCarousels() {
     // The carousel is as wide as its cards (centred), so the room comes from the page around it.
     const room = box.parentElement.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight);
     const count = track.querySelectorAll('.promo-card:not(.clone)').length;
-    const shown = Math.min(count, Math.max(1, Math.floor((room + gap) / (PROMO_CARD + gap))));
-    track.style.maxWidth = `${shown * PROMO_CARD + (shown - 1) * gap}px`;
+    const w = promoCardWidth(track);
+    const shown = Math.min(count, Math.max(1, Math.floor((room + gap) / (w + gap))));
+    track.style.maxWidth = `${shown * w + (shown - 1) * gap}px`;
     // All fit: one set, centred, and nothing moves.
     box.classList.toggle('fits', count <= shown);
     if (count <= shown) track.scrollLeft = 0;
@@ -197,6 +202,39 @@ function promoCard(pr, promo, p, clone = false) {
         </div>
       </div>
       ${btn(tr('Добави към поръчката', 'Add to the order'), { action: 'siteAdd', data: { id: v.id, product: pr.id }, icon: 'cart', variant: 'primary', size: 'sm', cls: 'btn-block' })}
+    </div>
+  </div>`;
+}
+
+/** The lower card above the quick order: image, label, name and price side by side; quantity and button below. */
+function promoCardCompact(pr, promo, p, clone = false) {
+  let v = byId(pr.variants, ui.site.sel[pr.id]);
+  if (!v || !inStock(v)) v = pr.variants.find((x) => inStock(x)) || pr.variants[0];
+  const price = computePrice(v.id, p.priceCategoryId, 0);
+  const qtyText = ui.site.qty[pr.id] ?? num(v.min);
+  const pack =
+    pr.variants.length > 1
+      ? `<select class="select sm" data-onchange="siteSel" data-id="${pr.id}" aria-label="${esc(tr('Разфасовка', 'Pack size'))}">${pr.variants
+          .map((x) => `<option value="${x.id}" ${x.id === v.id ? 'selected' : ''} ${!inStock(x) ? 'disabled' : ''}>${esc(loc(x.name))}</option>`)
+          .join('')}</select>`
+      : `<div class="tiny muted">${L(v.name)}</div>`;
+  return `<div class="card promo-card compact${clone ? ' clone' : ''}">
+    <div class="pc-top">
+      <button type="button" class="pimg-btn pc-img" data-action="zoomImage" data-id="${pr.id}" title="${esc(tr('По-голяма снимка', 'Bigger image'))}"><img src="${productImage(pr)}" alt="${esc(loc(pr.name))}"></button>
+      <div class="pc-info">
+        <div class="row" style="gap:6px">${promoBadge(promo)}<span class="tiny muted">${tr('до', 'until')} ${esc(fmtDate(promo.to))}</span></div>
+        <a class="pname" href="${productHref(pr)}" target="_blank" rel="noopener">${L(pr.name)}</a>
+        ${priceWithPromo(price, v)}
+        ${pack}
+      </div>
+    </div>
+    <div class="pc-bottom">
+      <div class="stepper sm">
+        <button type="button" data-action="siteQty" data-id="${pr.id}" data-v="${v.id}" data-dir="-1" aria-label="−">${ic('minus', 13)}</button>
+        <input value="${esc(qtyText)}" inputmode="decimal" data-bind="ui.site.qty.${pr.id}" data-fk="${clone ? 'pc2' : 'pc'}-${pr.id}" aria-label="${esc(tr('Брой', 'Quantity'))}">
+        <button type="button" data-action="siteQty" data-id="${pr.id}" data-v="${v.id}" data-dir="1" aria-label="+">${ic('plus', 13)}</button>
+      </div>
+      ${btn(tr('Добави към поръчката', 'Add to the order'), { action: 'siteAdd', data: { id: v.id, product: pr.id }, icon: 'cart', variant: 'primary', size: 'sm', cls: 'grow' })}
     </div>
   </div>`;
 }

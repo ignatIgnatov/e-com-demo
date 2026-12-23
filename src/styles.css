@@ -548,6 +548,19 @@ a.kpi-link .card:hover { border-color: var(--border-strong); }
 .promo-arrow.next { right: 0; }
 .promo-carousel.fits .promo-arrow { visibility: hidden; }
 .promo-carousel.fits .promo-card.clone { display: none; }
+/* The lower variant above the quick order */
+.promo-strip.compact .promo-head { margin-bottom: 8px; }
+.promo-strip.compact .promo-head h2 { font-size: 17px; }
+.promo-strip.compact .promo-track { grid-auto-columns: 320px; padding-bottom: 8px; }
+.promo-card.compact { padding: 10px 12px; gap: 8px; }
+.promo-card.compact .pc-top { display: flex; gap: 10px; align-items: flex-start; }
+.promo-card.compact .pc-img { flex: none; width: 72px; height: 72px; border: 0; padding: 0; background: var(--brand-soft); border-radius: calc(var(--p-radius) - 4px); overflow: hidden; cursor: zoom-in; }
+.promo-card.compact .pc-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.promo-card.compact .pc-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.promo-card.compact .pc-info .pname { font-weight: 650; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.promo-card.compact .pc-info .select { width: 100%; margin-top: 2px; }
+.promo-card.compact .pc-bottom { display: flex; gap: 8px; align-items: center; }
+.promo-card.compact .pc-bottom .stepper { flex: none; }
 @media (max-width: 640px) {
   .promo-carousel { padding: 0 40px; }
   .promo-arrow { width: 34px; height: 34px; }
