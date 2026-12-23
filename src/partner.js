@@ -22,7 +22,7 @@ function portalShell(content, route) {
     nav = `<a href="#/partner/home" class="${route === 'home' ? 'on' : ''}">${ic('package', 16)}${tr('Каталог', 'Catalogue')}</a>
         <a href="#/partner/order" class="${route === 'order' ? 'on' : ''}">${ic('cart', 16)}${tr('Бърза поръчка', 'Quick order')}${draftCount ? ` <span class="badge b-green">${draftCount}</span>` : ''}</a>
         <a href="#/partner/orders" class="${route === 'orders' ? 'on' : ''}">${ic('history', 16)}${tr('Моите поръчки', 'My orders')}</a>`;
-    right = `${lang}${partnerBell(p)}<div class="user-chip"><div class="avatar" style="background:var(--brand-soft);color:var(--brand-ink)">${esc(initials(p.name))}</div><div class="who"><div class="strong ellipsis" style="max-width:220px">${esc(p.name)}</div><div class="role">${esc(p.contact)} · ${esc(groupName(p.priceCategoryId))}</div></div></div>${btn('', { action: 'siteLogout', icon: 'logout', variant: 'ghost', size: 'sm', title: tr('Изход', 'Sign out') })}`;
+    right = `${lang}${partnerBell(p)}<div class="user-chip"><div class="avatar" style="background:var(--brand-soft);color:var(--brand-ink)">${esc(initials(p.name))}</div><div class="who"><div class="strong ellipsis" style="max-width:220px">${esc(p.name)}</div><div class="role">${esc(p.contact)}</div></div></div>${btn('', { action: 'siteLogout', icon: 'logout', variant: 'ghost', size: 'sm', title: tr('Изход', 'Sign out') })}`;
   } else {
     // Without an account there is only the sign-in screen.
     nav = '';
@@ -204,7 +204,6 @@ function pageQuickOrder() {
       ${lastOrder ? btn(tr('Повтори поръчка…', 'Repeat an order…'), { action: 'openRepeat', icon: 'repeat' }) : ''}</div>
     <div class="row wrap mb-3" style="gap:10px">
       <div class="delivery-strip">${ic('truck', 16)}<span>${tr('Следваща доставка', 'Next delivery')}: <b>${esc(fmtDateLong(nextDelivery))}</b> · ${tr(`поръчки до ${state.notify.cutoff} ч. предния ден`, `order by ${state.notify.cutoff} the day before`)}</span></div>
-      <div class="delivery-strip">${ic('tag', 16)}<span>${tr('Вашите цени', 'Your prices')}: <b>${esc(groupName(p.priceCategoryId))}</b></span></div>
       ${minOrder ? `<div class="delivery-strip">${ic('cart', 16)}<span>${tr('Минимална поръчка', 'Minimum order')}: <b>${money(minOrder)}</b> ${tr('с ДДС', 'incl. VAT')}</span></div>` : ''}
     </div>
     <div class="grid g-main-wide">
@@ -223,7 +222,10 @@ function pageQuickOrder() {
   return portalShell(content, 'order');
 }
 
-/** The minimum order of the price group: how much is missing, with a progress bar (the send button waits for it). */
+/**
+ * The minimum order: how much is missing, with a progress bar (the send button waits for it). It comes from the
+ * partner's price group, but the partner never sees that groups exist — only the amount.
+ */
 function minOrderBox(minOrder, gap, gross) {
   if (!minOrder) return '';
   if (!gap) return `<div class="min-order ok">${ic('checkCircle', 15)}<span>${tr(`Минималната поръчка от ${money(minOrder)} е достигната.`, `The minimum order of ${money(minOrder)} is reached.`)}</span></div>`;

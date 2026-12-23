@@ -4714,7 +4714,7 @@ function pageSiteHome() {
   if (!isLoggedIn()) return pageSignIn();
   const p = currentPartner();
   const f = ui.site;
-  const top = `<div class="p-banner"><div class="pi">${ic('userCheck', 18)}</div><div class="grow"><div class="strong">${tr(`Здравейте, ${p.contact.split(' ')[0]}!`, `Hello, ${p.contact.split(' ')[0]}!`)}</div><div class="small muted">${tr(`Виждате вашите цени — ценова група „${groupName(p.priceCategoryId)}“. Цените са с ДДС.`, `You see your own prices — price group “${groupName(p.priceCategoryId)}”. Prices include VAT.`)}${minOrderOf(p) ? ` ${tr(`Минимална поръчка: ${money(minOrderOf(p))}.`, `Minimum order: ${money(minOrderOf(p))}.`)}` : ''}</div></div>${btn(tr('Бърза поръчка', 'Quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}</div>`;
+  const top = `<div class="p-banner"><div class="pi">${ic('userCheck', 18)}</div><div class="grow"><div class="strong">${tr(`Здравейте, ${p.contact.split(' ')[0]}!`, `Hello, ${p.contact.split(' ')[0]}!`)}</div><div class="small muted">${tr('Виждате вашите цени. Цените са с ДДС.', 'You see your prices. Prices include VAT.')}${minOrderOf(p) ? ` ${tr(`Минимална поръчка: ${money(minOrderOf(p))} с ДДС.`, `Minimum order: ${money(minOrderOf(p))} incl. VAT.`)}` : ''}</div></div>${btn(tr('Бърза поръчка', 'Quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}</div>`;
 
   const q = f.q.trim().toLowerCase();
   const products = state.products.filter(
@@ -4809,7 +4809,7 @@ function promoCarousel(p) {
   const cards = items.map(({ pr, promo }) => promoCard(pr, promo, p)).join('');
   const arrow = (dir, icon, label) => `<button type="button" class="promo-arrow ${dir > 0 ? 'next' : 'prev'}" data-action="promoScroll" data-dir="${dir}" aria-label="${esc(label)}" title="${esc(label)}">${ic(icon, 20)}</button>`;
   return `<section class="promo-strip mb-5">
-    <div class="promo-head"><h2>${tr('Промоции', 'Promotions')}</h2><div class="small muted">${tr('Цените са за вашата ценова група, с ДДС, до края на промоцията.', 'Prices for your price group, with VAT, until the end of the promotion.')}</div></div>
+    <div class="promo-head"><h2>${tr('Промоции', 'Promotions')}</h2><div class="small muted">${tr('Вашите цени с ДДС, до края на промоцията.', 'Your prices incl. VAT, until the end of the promotion.')}</div></div>
     <div class="promo-carousel">
       ${arrow(-1, 'chevronLeft', tr('Предишни продукти', 'Previous products'))}
       <div class="promo-track" data-keep-scroll="promo" role="region" aria-label="${esc(tr('Продукти на промоция', 'Products on promotion'))}">${cards}</div>
@@ -4915,7 +4915,7 @@ function pageProduct(id) {
         <div class="row wrap">${labelBadges(pr, promo)}</div>
         <h1 style="font-size:26px">${L(pr.name)}</h1>
         <p class="muted">${L(pr.description)}</p>
-        ${promo ? `<div class="callout amber">${ic('tag', 16)}<div>${tr(`Промоция −${num(promo.percent, 2)}% до ${fmtDate(promo.to)} за вашата ценова група.`, `Promotion −${num(promo.percent, 2)}% until ${fmtDate(promo.to)} for your price group.`)}</div></div>` : ''}
+        ${promo ? `<div class="callout amber">${ic('tag', 16)}<div>${tr(`Промоция −${num(promo.percent, 2)}% до ${fmtDate(promo.to)}.`, `Promotion −${num(promo.percent, 2)}% until ${fmtDate(promo.to)}.`)}</div></div>` : ''}
         <div class="card pad">${packPicker(pr, p)}</div>
         ${inDraft.length ? `<div class="callout">${ic('cart', 16)}<div>${tr('Във вашата поръчка', 'In your order')}: ${inDraft.map((v) => `${L(v.name)} — ${esc(qtyWithContent(v.id, draftOf(p).lines[v.id]))}`).join('; ')}</div></div>` : ''}
         <table class="table compact"><thead><tr><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Количество', 'Quantity')}</th><th class="right">${tr('Цена с ДДС', 'Price incl. VAT')}</th></tr></thead><tbody>${rows}</tbody></table>
@@ -4993,8 +4993,7 @@ function loginAs(p, quiet = false) {
   ui.qo.raw = {};
   ui.pOrders = { open: {}, hl: null };
   commit();
-  const cat = byId(state.priceCategories, p.priceCategoryId);
-  if (!quiet) toast(tr(`Добре дошли, ${p.contact.split(' ')[0]}! Вече виждате вашите цени (${loc(cat?.name)}).`, `Welcome, ${p.contact.split(' ')[0]}! You now see your prices (${loc(cat?.name)}).`));
+  if (!quiet) toast(tr(`Добре дошли, ${p.contact.split(' ')[0]}! Вече виждате вашите цени.`, `Welcome, ${p.contact.split(' ')[0]}! You now see your prices.`));
 }
 function logout(quiet = false) {
   state.session.loggedIn = false;
@@ -5094,7 +5093,7 @@ function portalShell(content, route) {
     nav = `<a href="#/partner/home" class="${route === 'home' ? 'on' : ''}">${ic('package', 16)}${tr('Каталог', 'Catalogue')}</a>
         <a href="#/partner/order" class="${route === 'order' ? 'on' : ''}">${ic('cart', 16)}${tr('Бърза поръчка', 'Quick order')}${draftCount ? ` <span class="badge b-green">${draftCount}</span>` : ''}</a>
         <a href="#/partner/orders" class="${route === 'orders' ? 'on' : ''}">${ic('history', 16)}${tr('Моите поръчки', 'My orders')}</a>`;
-    right = `${lang}${partnerBell(p)}<div class="user-chip"><div class="avatar" style="background:var(--brand-soft);color:var(--brand-ink)">${esc(initials(p.name))}</div><div class="who"><div class="strong ellipsis" style="max-width:220px">${esc(p.name)}</div><div class="role">${esc(p.contact)} · ${esc(groupName(p.priceCategoryId))}</div></div></div>${btn('', { action: 'siteLogout', icon: 'logout', variant: 'ghost', size: 'sm', title: tr('Изход', 'Sign out') })}`;
+    right = `${lang}${partnerBell(p)}<div class="user-chip"><div class="avatar" style="background:var(--brand-soft);color:var(--brand-ink)">${esc(initials(p.name))}</div><div class="who"><div class="strong ellipsis" style="max-width:220px">${esc(p.name)}</div><div class="role">${esc(p.contact)}</div></div></div>${btn('', { action: 'siteLogout', icon: 'logout', variant: 'ghost', size: 'sm', title: tr('Изход', 'Sign out') })}`;
   } else {
     // Without an account there is only the sign-in screen.
     nav = '';
@@ -5276,7 +5275,6 @@ function pageQuickOrder() {
       ${lastOrder ? btn(tr('Повтори поръчка…', 'Repeat an order…'), { action: 'openRepeat', icon: 'repeat' }) : ''}</div>
     <div class="row wrap mb-3" style="gap:10px">
       <div class="delivery-strip">${ic('truck', 16)}<span>${tr('Следваща доставка', 'Next delivery')}: <b>${esc(fmtDateLong(nextDelivery))}</b> · ${tr(`поръчки до ${state.notify.cutoff} ч. предния ден`, `order by ${state.notify.cutoff} the day before`)}</span></div>
-      <div class="delivery-strip">${ic('tag', 16)}<span>${tr('Вашите цени', 'Your prices')}: <b>${esc(groupName(p.priceCategoryId))}</b></span></div>
       ${minOrder ? `<div class="delivery-strip">${ic('cart', 16)}<span>${tr('Минимална поръчка', 'Minimum order')}: <b>${money(minOrder)}</b> ${tr('с ДДС', 'incl. VAT')}</span></div>` : ''}
     </div>
     <div class="grid g-main-wide">
@@ -5295,7 +5293,10 @@ function pageQuickOrder() {
   return portalShell(content, 'order');
 }
 
-/** The minimum order of the price group: how much is missing, with a progress bar (the send button waits for it). */
+/**
+ * The minimum order: how much is missing, with a progress bar (the send button waits for it). It comes from the
+ * partner's price group, but the partner never sees that groups exist — only the amount.
+ */
 function minOrderBox(minOrder, gap, gross) {
   if (!minOrder) return '';
   if (!gap) return `<div class="min-order ok">${ic('checkCircle', 15)}<span>${tr(`Минималната поръчка от ${money(minOrder)} е достигната.`, `The minimum order of ${money(minOrder)} is reached.`)}</span></div>`;
@@ -5584,7 +5585,8 @@ function downloadOrderXlsx(o) {
 function downloadPriceList(groupId) {
   const groups = groupId ? [byId(state.priceCategories, groupId)] : state.priceCategories;
   const H = (s) => ({ v: s, s: 1 });
-  const title = groupId ? `${tr('Ценова листа', 'Price list')} — ${loc(groups[0].name)}` : tr('Ценова листа', 'Price list');
+  // The list of one group goes to partners: it does not name the group (partners do not know groups exist).
+  const title = tr('Ценова листа', 'Price list');
   const head = [H(tr('Код', 'Code')), H(tr('Продукт', 'Product')), H(tr('Разфасовка', 'Pack size'))];
   for (const g of groups) head.push(H(groupId ? tr('Цена без ДДС', 'Price excl. VAT') : loc(g.name)), ...(groupId ? [H(tr('Цена с ДДС', 'Price incl. VAT')), H(tr('Цена за', 'Price per'))] : []));
   const rows = [[{ v: `${state.company.name} — ${title}`, s: 5 }], [fmtDate(Date.now())], [], head];
@@ -5600,7 +5602,7 @@ function downloadPriceList(groupId) {
       rows.push(row);
     }
   }
-  XLSX.download(`${tr('cenova-lista', 'price-list')}${groupId ? `-${groupId}` : ''}-${isoDay(Date.now())}.xlsx`, tr('Ценова листа', 'Price list'), rows, [12, 26, 18, ...groups.flatMap(() => (groupId ? [16, 16, 10] : [18]))]);
+  XLSX.download(`${tr('cenova-lista', 'price-list')}-${isoDay(Date.now())}.xlsx`, tr('Ценова листа', 'Price list'), rows, [12, 26, 18, ...groups.flatMap(() => (groupId ? [16, 16, 10] : [18]))]);
 }
 function downloadOrdersList(list) {
   const H = (s) => ({ v: s, s: 1 });
@@ -5633,7 +5635,7 @@ const SHARE_KINDS = {
   },
   priceList: {
     type: 'Excel',
-    title: (s) => `${tr('Ценова листа', 'Price list')} — ${groupName(s.refId)}`,
+    title: () => tr('Ценова листа', 'Price list'), // the partner opens it: no group name
     sub: () => tr('Цени без ДДС и с ДДС', 'Prices excl. and incl. VAT'),
     download: (s) => downloadPriceList(s.refId),
   },

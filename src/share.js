@@ -32,7 +32,8 @@ function downloadOrderXlsx(o) {
 function downloadPriceList(groupId) {
   const groups = groupId ? [byId(state.priceCategories, groupId)] : state.priceCategories;
   const H = (s) => ({ v: s, s: 1 });
-  const title = groupId ? `${tr('Ценова листа', 'Price list')} — ${loc(groups[0].name)}` : tr('Ценова листа', 'Price list');
+  // The list of one group goes to partners: it does not name the group (partners do not know groups exist).
+  const title = tr('Ценова листа', 'Price list');
   const head = [H(tr('Код', 'Code')), H(tr('Продукт', 'Product')), H(tr('Разфасовка', 'Pack size'))];
   for (const g of groups) head.push(H(groupId ? tr('Цена без ДДС', 'Price excl. VAT') : loc(g.name)), ...(groupId ? [H(tr('Цена с ДДС', 'Price incl. VAT')), H(tr('Цена за', 'Price per'))] : []));
   const rows = [[{ v: `${state.company.name} — ${title}`, s: 5 }], [fmtDate(Date.now())], [], head];
@@ -48,7 +49,7 @@ function downloadPriceList(groupId) {
       rows.push(row);
     }
   }
-  XLSX.download(`${tr('cenova-lista', 'price-list')}${groupId ? `-${groupId}` : ''}-${isoDay(Date.now())}.xlsx`, tr('Ценова листа', 'Price list'), rows, [12, 26, 18, ...groups.flatMap(() => (groupId ? [16, 16, 10] : [18]))]);
+  XLSX.download(`${tr('cenova-lista', 'price-list')}-${isoDay(Date.now())}.xlsx`, tr('Ценова листа', 'Price list'), rows, [12, 26, 18, ...groups.flatMap(() => (groupId ? [16, 16, 10] : [18]))]);
 }
 function downloadOrdersList(list) {
   const H = (s) => ({ v: s, s: 1 });
@@ -81,7 +82,7 @@ const SHARE_KINDS = {
   },
   priceList: {
     type: 'Excel',
-    title: (s) => `${tr('Ценова листа', 'Price list')} — ${groupName(s.refId)}`,
+    title: () => tr('Ценова листа', 'Price list'), // the partner opens it: no group name
     sub: () => tr('Цени без ДДС и с ДДС', 'Prices excl. and incl. VAT'),
     download: (s) => downloadPriceList(s.refId),
   },

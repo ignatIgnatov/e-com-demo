@@ -7,7 +7,7 @@ function pageSiteHome() {
   if (!isLoggedIn()) return pageSignIn();
   const p = currentPartner();
   const f = ui.site;
-  const top = `<div class="p-banner"><div class="pi">${ic('userCheck', 18)}</div><div class="grow"><div class="strong">${tr(`Здравейте, ${p.contact.split(' ')[0]}!`, `Hello, ${p.contact.split(' ')[0]}!`)}</div><div class="small muted">${tr(`Виждате вашите цени — ценова група „${groupName(p.priceCategoryId)}“. Цените са с ДДС.`, `You see your own prices — price group “${groupName(p.priceCategoryId)}”. Prices include VAT.`)}${minOrderOf(p) ? ` ${tr(`Минимална поръчка: ${money(minOrderOf(p))}.`, `Minimum order: ${money(minOrderOf(p))}.`)}` : ''}</div></div>${btn(tr('Бърза поръчка', 'Quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}</div>`;
+  const top = `<div class="p-banner"><div class="pi">${ic('userCheck', 18)}</div><div class="grow"><div class="strong">${tr(`Здравейте, ${p.contact.split(' ')[0]}!`, `Hello, ${p.contact.split(' ')[0]}!`)}</div><div class="small muted">${tr('Виждате вашите цени. Цените са с ДДС.', 'You see your prices. Prices include VAT.')}${minOrderOf(p) ? ` ${tr(`Минимална поръчка: ${money(minOrderOf(p))} с ДДС.`, `Minimum order: ${money(minOrderOf(p))} incl. VAT.`)}` : ''}</div></div>${btn(tr('Бърза поръчка', 'Quick order'), { href: '#/partner/order', icon: 'cart', variant: 'primary' })}</div>`;
 
   const q = f.q.trim().toLowerCase();
   const products = state.products.filter(
@@ -102,7 +102,7 @@ function promoCarousel(p) {
   const cards = items.map(({ pr, promo }) => promoCard(pr, promo, p)).join('');
   const arrow = (dir, icon, label) => `<button type="button" class="promo-arrow ${dir > 0 ? 'next' : 'prev'}" data-action="promoScroll" data-dir="${dir}" aria-label="${esc(label)}" title="${esc(label)}">${ic(icon, 20)}</button>`;
   return `<section class="promo-strip mb-5">
-    <div class="promo-head"><h2>${tr('Промоции', 'Promotions')}</h2><div class="small muted">${tr('Цените са за вашата ценова група, с ДДС, до края на промоцията.', 'Prices for your price group, with VAT, until the end of the promotion.')}</div></div>
+    <div class="promo-head"><h2>${tr('Промоции', 'Promotions')}</h2><div class="small muted">${tr('Вашите цени с ДДС, до края на промоцията.', 'Your prices incl. VAT, until the end of the promotion.')}</div></div>
     <div class="promo-carousel">
       ${arrow(-1, 'chevronLeft', tr('Предишни продукти', 'Previous products'))}
       <div class="promo-track" data-keep-scroll="promo" role="region" aria-label="${esc(tr('Продукти на промоция', 'Products on promotion'))}">${cards}</div>
@@ -208,7 +208,7 @@ function pageProduct(id) {
         <div class="row wrap">${labelBadges(pr, promo)}</div>
         <h1 style="font-size:26px">${L(pr.name)}</h1>
         <p class="muted">${L(pr.description)}</p>
-        ${promo ? `<div class="callout amber">${ic('tag', 16)}<div>${tr(`Промоция −${num(promo.percent, 2)}% до ${fmtDate(promo.to)} за вашата ценова група.`, `Promotion −${num(promo.percent, 2)}% until ${fmtDate(promo.to)} for your price group.`)}</div></div>` : ''}
+        ${promo ? `<div class="callout amber">${ic('tag', 16)}<div>${tr(`Промоция −${num(promo.percent, 2)}% до ${fmtDate(promo.to)}.`, `Promotion −${num(promo.percent, 2)}% until ${fmtDate(promo.to)}.`)}</div></div>` : ''}
         <div class="card pad">${packPicker(pr, p)}</div>
         ${inDraft.length ? `<div class="callout">${ic('cart', 16)}<div>${tr('Във вашата поръчка', 'In your order')}: ${inDraft.map((v) => `${L(v.name)} — ${esc(qtyWithContent(v.id, draftOf(p).lines[v.id]))}`).join('; ')}</div></div>` : ''}
         <table class="table compact"><thead><tr><th>${tr('Разфасовка', 'Pack size')}</th><th>${tr('Количество', 'Quantity')}</th><th class="right">${tr('Цена с ДДС', 'Price incl. VAT')}</th></tr></thead><tbody>${rows}</tbody></table>
@@ -286,8 +286,7 @@ function loginAs(p, quiet = false) {
   ui.qo.raw = {};
   ui.pOrders = { open: {}, hl: null };
   commit();
-  const cat = byId(state.priceCategories, p.priceCategoryId);
-  if (!quiet) toast(tr(`Добре дошли, ${p.contact.split(' ')[0]}! Вече виждате вашите цени (${loc(cat?.name)}).`, `Welcome, ${p.contact.split(' ')[0]}! You now see your prices (${loc(cat?.name)}).`));
+  if (!quiet) toast(tr(`Добре дошли, ${p.contact.split(' ')[0]}! Вече виждате вашите цени.`, `Welcome, ${p.contact.split(' ')[0]}! You now see your prices.`));
 }
 function logout(quiet = false) {
   state.session.loggedIn = false;
