@@ -51,7 +51,8 @@ function seedState() {
     // languages off: Bulgarian only (Р21, Р46). orderNotes: staff notes on an order, e.g. a product refused at delivery.
     // promotions on: the partner sees the old price struck through, the new price and the label „Промо“.
     // minQuantity off: no minimum quantity or step per pack — every pack from 1 piece; only the minimum order value.
-    modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true, minQuantity: false },
+    // promoCarousel on: the promotions carousel on the partner's start page (another client may leave it off).
+    modules: { promotions: true, quantityDiscounts: false, inventory: true, documents: false, languages: false, orderNotes: true, minQuantity: false, promoCarousel: true },
     vatRate: 20,
     company: {
       name: 'Мандра Демо ООД',

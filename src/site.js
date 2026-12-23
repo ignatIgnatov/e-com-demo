@@ -97,8 +97,10 @@ ACTIONS.siteCat = (d) => {
 // Centred, with arrows on both sides; it moves one product every few seconds without end: after the last product
 // come the first ones again. The products are drawn twice, and the track jumps back by one set where both look the
 // same, so the jump is not seen.
-const PROMO_AUTO_MS = 4500;
+// The module setting „section_promotions.autoplay_seconds“ (default 5; 0 — only with the arrows).
+const PROMO_AUTO_MS = 5000;
 function promoCarousel(p) {
+  if (!state.modules.promoCarousel) return '';
   const items = promoProducts(p);
   if (!items.length) return '';
   const cards = items.map(({ pr, promo }) => promoCard(pr, promo, p)).join('') + items.map(({ pr, promo }) => promoCard(pr, promo, p, true)).join('');
