@@ -185,7 +185,7 @@ function pageOrderDetail(id) {
             <div class="line grand"><span>${tr('Общо с ДДС', 'Total incl. VAT')}</span><span class="num">${money(t.gross)}</span></div>
           </div></div>
         </div>
-        ${o.note ? card(tr('Бележка от партньора', "Partner's note"), `<div class="row-top">${ic('message', 16)}<div>${esc(o.note)}</div></div>`) : ''}
+        ${o.note ? card(tr('Бележка от партньора', "Partner's note"), `<div class="row-top">${ic('message', 16)}<div>${L(o.note)}</div></div>`) : ''}
         ${orderNotesCard(o)}
       </div>
       <div class="stack">

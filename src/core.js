@@ -16,7 +16,6 @@ const ui = {
   pd: null, // product draft
   pdErrors: {},
   pricingTab: 'list',
-  calc: null,
   rep: null,
   themeDraft: null,
   settingsTab: 'company',

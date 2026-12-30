@@ -70,7 +70,7 @@ function resetDemo() {
   state.lang = lang;
   state.view = view;
   saveState();
-  Object.assign(ui, { modal: null, pd: null, themeDraft: null, calc: null, rep: null, notifOpen: false });
+  Object.assign(ui, { modal: null, pd: null, themeDraft: null, rep: null, notifOpen: false });
   ui.qo.raw = {};
   location.hash = view === 'partner' ? '#/partner/home' : '#/admin';
   render();

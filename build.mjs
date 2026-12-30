@@ -27,6 +27,7 @@ const JS = [
   'admin-users.js',
   'site.js',
   'partner.js',
+  'pdf.js',
   'share.js',
   'notes.js',
   'app.js',

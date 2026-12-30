@@ -1,12 +1,12 @@
 /* Admin: price list (an individual price per product for each price group, Р22), price groups with their minimum
    order, promotions (a % off the group's price for a period; module), quantity discounts by the product's total
-   content (A22, module off here), price check. */
+   content (A22, module off here). */
 
 function pagePricing() {
   let t = ui.pricingTab === 'categories' ? 'list' : ui.pricingTab;
   if (t === 'quantity' && !state.modules.quantityDiscounts) t = 'list';
   if (t === 'promos' && !state.modules.promotions) t = 'list';
-  const body = { list: pricingList, groups: pricingGroups, promos: pricingPromos, quantity: pricingQuantity, calc: pricingCalc }[t]();
+  const body = { list: pricingList, groups: pricingGroups, promos: pricingPromos, quantity: pricingQuantity }[t]();
   return `
     ${pageHead(tr('Цени', 'Prices'), tr('Всяка ценова група има собствена цена за всеки продукт. Партньорите виждат цените на своята група, с ДДС.', 'Each price group has its own price for every product. Partners see the prices of their group, with VAT.'))}
     ${tabs(
@@ -15,7 +15,6 @@ function pagePricing() {
         { id: 'groups', label: tr('Ценови групи', 'Price groups'), icon: 'users', count: state.priceCategories.length },
         ...(state.modules.promotions ? [{ id: 'promos', label: tr('Промоции', 'Promotions'), icon: 'tag', count: state.promotions.filter((x) => promoStatus(x) === 'active').length }] : []),
         ...(state.modules.quantityDiscounts ? [{ id: 'quantity', label: tr('Отстъпки за количество', 'Quantity discounts'), icon: 'scale' }] : []),
-        { id: 'calc', label: tr('Проверка на цена', 'Price check'), icon: 'calculator' },
       ],
       t,
       'pricingTab',
@@ -294,48 +293,3 @@ ACTIONS.qdAdd = (d, el) => {
   audit(bi(`Добави отстъпка за количество за „${p.name.bg}“`, `Added quantity discount for “${p.name.en}”`));
   commit();
 };
-
-/* ---------- Price check ---------- */
-function pricingCalc() {
-  const c = (ui.calc ||= { variantId: 'v-1a', catId: 'pc-retail', qty: '5' });
-  if (!byId(state.priceCategories, c.catId)) c.catId = state.priceCategories[0].id;
-  const qty = parseQty(c.qty);
-  const { variant, product } = variantInfo(c.variantId);
-  const basis = productBasis([{ variantId: c.variantId, qty }], product.id);
-  const pr = computePrice(c.variantId, c.catId, basis);
-  const u = unitAbbr(variant.unitId);
-  const line = Math.round(pr.unit * qty);
-  const vat = Math.round((line * state.vatRate) / 100);
-  const ct = contentTotal(variant, qty);
-  const weight = perContent(variant);
-  const step = (icon, title, sub, value, muted = false) =>
-    `<div class="list-item"><div class="tl-dot ${muted ? 'slate' : ''}">${ic(icon, 13)}</div><div class="grow"><div class="cell-main ${muted ? 'muted' : ''}">${title}</div>${sub ? `<div class="cell-sub">${sub}</div>` : ''}</div><div class="num strong ${muted ? 'muted' : ''}">${value}</div></div>`;
-  const promoStep = state.modules.promotions
-    ? pr.promo
-      ? step('tag', `${tr('Промоция', 'Promotion')} „${esc(loc(pr.promo.name))}“ −${num(pr.promo.percent, 2)}%`, `${tr('до', 'until')} ${esc(fmtDate(pr.promo.to))}`, `${money(Math.round(pr.list * (1 - pr.promo.percent / 100)))} / ${esc(unitAbbr(pr.basisUnitId))}`)
-      : step('tag', tr('Промоция', 'Promotion'), tr('няма за тази група днес', 'none for this group today'), '—', true)
-    : '';
-  const tierStep = state.modules.quantityDiscounts
-    ? pr.tier
-      ? step('scale', `${tr('Отстъпка за количество', 'Quantity discount')} −${num(pr.tier.percent, 2)}%`, '', money(pr.perBasis))
-      : step('scale', tr('Отстъпка за количество', 'Quantity discount'), tr('няма', 'none'), '—', true)
-    : '';
-  return `<div class="grid g-main">
-    ${card(tr('Как се образува цената', 'How the price is built'), `
-      ${step('file', `${tr('Цена от ценовата листа', 'Price-list price')} — „${esc(groupName(c.catId))}“`, `${L(product.name)}${weight ? ` · ${tr('цена за кг', 'price per kg')}` : ''}`, `${money(pr.list)} / ${esc(unitAbbr(pr.basisUnitId))}`)}
-      ${promoStep}
-      ${tierStep}
-      ${weight ? step('scale', `${tr('Разфасовка', 'Pack size')} ${L(variant.name)}`, tr(`цената за брой = цената за кг × приблизителното тегло (${fmtContent(variant.content.qty, variant.content.unitId)})`, `price per piece = price per kg × approximate weight (${fmtContent(variant.content.qty, variant.content.unitId)})`), `${money(pr.unit)} / ${esc(u)}`) : ''}
-      <div class="card-foot"><div class="totals">
-        <div class="line"><span>${tr('Единична цена без ДДС', 'Unit price excl. VAT')}</span><span class="num strong">${money(pr.unit)} / ${esc(u)}</span></div>
-        <div class="line"><span class="muted">${esc(qtyU(qty, variant.unitId))}${ct ? ` (${esc(fmtContent(ct.qty, ct.unitId, ct.approx))})` : ''} × ${money(pr.unit)}</span><span class="num">${money(line)}</span></div>
-        <div class="line"><span class="muted">${tr('ДДС', 'VAT')} ${state.vatRate}%</span><span class="num">${money(vat)}</span></div>
-        <div class="line grand"><span>${tr('Общо с ДДС (така го вижда партньорът)', 'Total incl. VAT (as the partner sees it)')}</span><span class="num">${money(line + vat)}</span></div>
-      </div></div>`, { flush: true, sub: tr('Същото изчисление се прави при всяка поръчка. Закръгля се само крайната единична цена.', 'The same calculation runs for every order. Only the final unit price is rounded.') })}
-    ${card(tr('Параметри', 'Parameters'), `<div class="stack">
-      ${field(tr('Продукт и разфасовка', 'Product and pack size'), `<select class="select" data-bind="ui.calc.variantId" data-rerender>${variantOptions(c.variantId)}</select>`)}
-      ${field(tr('Ценова група', 'Price group'), `<select class="select" data-bind="ui.calc.catId" data-rerender>${options(state.priceCategories, c.catId)}</select>`)}
-      ${field(tr('Брой', 'Quantity'), `<div class="input-suffix"><input class="input num-in" value="${esc(c.qty)}" data-bind="ui.calc.qty" data-rerender data-fk="calc-qty"><span>${esc(u)}</span></div>`, ct ? esc(fmtContent(ct.qty, ct.unitId, ct.approx)) : '')}
-    </div>`)}
-  </div>`;
-}

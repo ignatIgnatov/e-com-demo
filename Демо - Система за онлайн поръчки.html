@@ -712,7 +712,6 @@ const ui = {
   pd: null, // product draft
   pdErrors: {},
   pricingTab: 'list',
-  calc: null,
   rep: null,
   themeDraft: null,
   settingsTab: 'company',
@@ -953,7 +952,6 @@ const ICONS = {
   layers: '<path d="m12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83Z"/><path d="m22 17.65-9.17 4.16a2 2 0 0 1-1.66 0L2 17.65M22 12.65l-9.17 4.16a2 2 0 0 1-1.66 0L2 12.65"/>',
   history: '<path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5M12 7v5l4 2"/>',
   scale: '<path d="m16 16 3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1ZM2 16l3-8 3 8c-.87.65-1.92 1-3 1s-2.13-.35-3-1Z"/><path d="M7 21h10M12 3v18M3 7h2c2 0 5-1 7-2 2 1 5 2 7 2h2"/>',
-  calculator: '<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M16 14v4M16 10h.01M12 10h.01M8 10h.01M12 14h.01M8 14h.01M12 18h.01M8 18h.01"/>',
   monitor: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M8 21h8M12 17v4"/>',
 };
 
@@ -1878,7 +1876,7 @@ function resetDemo() {
   state.lang = lang;
   state.view = view;
   saveState();
-  Object.assign(ui, { modal: null, pd: null, themeDraft: null, calc: null, rep: null, notifOpen: false });
+  Object.assign(ui, { modal: null, pd: null, themeDraft: null, rep: null, notifOpen: false });
   ui.qo.raw = {};
   location.hash = view === 'partner' ? '#/partner/home' : '#/admin';
   render();
@@ -2113,17 +2111,6 @@ function options(items, selected, getLabel = (x) => loc(x.name), getId = (x) => 
 function dayOptions(selected) {
   return [1, 2, 3, 4, 5, 6].map((d) => `<option value="${d}" ${Number(selected) === d ? 'selected' : ''}>${esc(dayOfWeekName(d))}</option>`).join('');
 }
-function variantOptions(selected, { placeholder } = {}) {
-  const groups = state.categories
-    .map((c) => {
-      const items = state.products
-        .filter((p) => p.categoryId === c.id)
-        .flatMap((p) => p.variants.map((v) => `<option value="${v.id}" ${v.id === selected ? 'selected' : ''}>${esc(loc(p.name))} — ${esc(loc(v.name))}</option>`));
-      return items.length ? `<optgroup label="${esc(loc(c.name))}">${items.join('')}</optgroup>` : '';
-    })
-    .join('');
-  return (placeholder ? `<option value="">${esc(placeholder)}</option>` : '') + groups;
-}
 
 /* ---------- Charts ---------- */
 function niceMax(v) {
@@ -2204,7 +2191,7 @@ function receiptDoc(o) {
         : ''
     }
     ${contentSummaryText(o.lines) ? `<div style="margin-top:10px"><b>${tr('Общо количество', 'Total quantity')}:</b> ${esc(contentSummaryText(o.lines))}</div>` : ''}
-    ${o.note ? `<div style="margin-top:8px"><b>${tr('Бележка', 'Note')}:</b> ${esc(o.note)}</div>` : ''}
+    ${o.note ? `<div style="margin-top:8px"><b>${tr('Бележка', 'Note')}:</b> ${L(o.note)}</div>` : ''}
     <div class="sign"><div>${tr('Предал', 'Delivered by')}: ${esc(c.mol)}</div><div>${tr('Приел', 'Received by')}: ${esc(p.contact)}</div></div>
   </div>`;
 }
@@ -2587,7 +2574,7 @@ function pageOrderDetail(id) {
             <div class="line grand"><span>${tr('Общо с ДДС', 'Total incl. VAT')}</span><span class="num">${money(t.gross)}</span></div>
           </div></div>
         </div>
-        ${o.note ? card(tr('Бележка от партньора', "Partner's note"), `<div class="row-top">${ic('message', 16)}<div>${esc(o.note)}</div></div>`) : ''}
+        ${o.note ? card(tr('Бележка от партньора', "Partner's note"), `<div class="row-top">${ic('message', 16)}<div>${L(o.note)}</div></div>`) : ''}
         ${orderNotesCard(o)}
       </div>
       <div class="stack">
@@ -3686,13 +3673,13 @@ ACTIONS.availToggle = (d, el) => {
 // ---- admin-pricing.js
 /* Admin: price list (an individual price per product for each price group, Р22), price groups with their minimum
    order, promotions (a % off the group's price for a period; module), quantity discounts by the product's total
-   content (A22, module off here), price check. */
+   content (A22, module off here). */
 
 function pagePricing() {
   let t = ui.pricingTab === 'categories' ? 'list' : ui.pricingTab;
   if (t === 'quantity' && !state.modules.quantityDiscounts) t = 'list';
   if (t === 'promos' && !state.modules.promotions) t = 'list';
-  const body = { list: pricingList, groups: pricingGroups, promos: pricingPromos, quantity: pricingQuantity, calc: pricingCalc }[t]();
+  const body = { list: pricingList, groups: pricingGroups, promos: pricingPromos, quantity: pricingQuantity }[t]();
   return `
     ${pageHead(tr('Цени', 'Prices'), tr('Всяка ценова група има собствена цена за всеки продукт. Партньорите виждат цените на своята група, с ДДС.', 'Each price group has its own price for every product. Partners see the prices of their group, with VAT.'))}
     ${tabs(
@@ -3701,7 +3688,6 @@ function pagePricing() {
         { id: 'groups', label: tr('Ценови групи', 'Price groups'), icon: 'users', count: state.priceCategories.length },
         ...(state.modules.promotions ? [{ id: 'promos', label: tr('Промоции', 'Promotions'), icon: 'tag', count: state.promotions.filter((x) => promoStatus(x) === 'active').length }] : []),
         ...(state.modules.quantityDiscounts ? [{ id: 'quantity', label: tr('Отстъпки за количество', 'Quantity discounts'), icon: 'scale' }] : []),
-        { id: 'calc', label: tr('Проверка на цена', 'Price check'), icon: 'calculator' },
       ],
       t,
       'pricingTab',
@@ -3980,51 +3966,6 @@ ACTIONS.qdAdd = (d, el) => {
   audit(bi(`Добави отстъпка за количество за „${p.name.bg}“`, `Added quantity discount for “${p.name.en}”`));
   commit();
 };
-
-/* ---------- Price check ---------- */
-function pricingCalc() {
-  const c = (ui.calc ||= { variantId: 'v-1a', catId: 'pc-retail', qty: '5' });
-  if (!byId(state.priceCategories, c.catId)) c.catId = state.priceCategories[0].id;
-  const qty = parseQty(c.qty);
-  const { variant, product } = variantInfo(c.variantId);
-  const basis = productBasis([{ variantId: c.variantId, qty }], product.id);
-  const pr = computePrice(c.variantId, c.catId, basis);
-  const u = unitAbbr(variant.unitId);
-  const line = Math.round(pr.unit * qty);
-  const vat = Math.round((line * state.vatRate) / 100);
-  const ct = contentTotal(variant, qty);
-  const weight = perContent(variant);
-  const step = (icon, title, sub, value, muted = false) =>
-    `<div class="list-item"><div class="tl-dot ${muted ? 'slate' : ''}">${ic(icon, 13)}</div><div class="grow"><div class="cell-main ${muted ? 'muted' : ''}">${title}</div>${sub ? `<div class="cell-sub">${sub}</div>` : ''}</div><div class="num strong ${muted ? 'muted' : ''}">${value}</div></div>`;
-  const promoStep = state.modules.promotions
-    ? pr.promo
-      ? step('tag', `${tr('Промоция', 'Promotion')} „${esc(loc(pr.promo.name))}“ −${num(pr.promo.percent, 2)}%`, `${tr('до', 'until')} ${esc(fmtDate(pr.promo.to))}`, `${money(Math.round(pr.list * (1 - pr.promo.percent / 100)))} / ${esc(unitAbbr(pr.basisUnitId))}`)
-      : step('tag', tr('Промоция', 'Promotion'), tr('няма за тази група днес', 'none for this group today'), '—', true)
-    : '';
-  const tierStep = state.modules.quantityDiscounts
-    ? pr.tier
-      ? step('scale', `${tr('Отстъпка за количество', 'Quantity discount')} −${num(pr.tier.percent, 2)}%`, '', money(pr.perBasis))
-      : step('scale', tr('Отстъпка за количество', 'Quantity discount'), tr('няма', 'none'), '—', true)
-    : '';
-  return `<div class="grid g-main">
-    ${card(tr('Как се образува цената', 'How the price is built'), `
-      ${step('file', `${tr('Цена от ценовата листа', 'Price-list price')} — „${esc(groupName(c.catId))}“`, `${L(product.name)}${weight ? ` · ${tr('цена за кг', 'price per kg')}` : ''}`, `${money(pr.list)} / ${esc(unitAbbr(pr.basisUnitId))}`)}
-      ${promoStep}
-      ${tierStep}
-      ${weight ? step('scale', `${tr('Разфасовка', 'Pack size')} ${L(variant.name)}`, tr(`цената за брой = цената за кг × приблизителното тегло (${fmtContent(variant.content.qty, variant.content.unitId)})`, `price per piece = price per kg × approximate weight (${fmtContent(variant.content.qty, variant.content.unitId)})`), `${money(pr.unit)} / ${esc(u)}`) : ''}
-      <div class="card-foot"><div class="totals">
-        <div class="line"><span>${tr('Единична цена без ДДС', 'Unit price excl. VAT')}</span><span class="num strong">${money(pr.unit)} / ${esc(u)}</span></div>
-        <div class="line"><span class="muted">${esc(qtyU(qty, variant.unitId))}${ct ? ` (${esc(fmtContent(ct.qty, ct.unitId, ct.approx))})` : ''} × ${money(pr.unit)}</span><span class="num">${money(line)}</span></div>
-        <div class="line"><span class="muted">${tr('ДДС', 'VAT')} ${state.vatRate}%</span><span class="num">${money(vat)}</span></div>
-        <div class="line grand"><span>${tr('Общо с ДДС (така го вижда партньорът)', 'Total incl. VAT (as the partner sees it)')}</span><span class="num">${money(line + vat)}</span></div>
-      </div></div>`, { flush: true, sub: tr('Същото изчисление се прави при всяка поръчка. Закръгля се само крайната единична цена.', 'The same calculation runs for every order. Only the final unit price is rounded.') })}
-    ${card(tr('Параметри', 'Parameters'), `<div class="stack">
-      ${field(tr('Продукт и разфасовка', 'Product and pack size'), `<select class="select" data-bind="ui.calc.variantId" data-rerender>${variantOptions(c.variantId)}</select>`)}
-      ${field(tr('Ценова група', 'Price group'), `<select class="select" data-bind="ui.calc.catId" data-rerender>${options(state.priceCategories, c.catId)}</select>`)}
-      ${field(tr('Брой', 'Quantity'), `<div class="input-suffix"><input class="input num-in" value="${esc(c.qty)}" data-bind="ui.calc.qty" data-rerender data-fk="calc-qty"><span>${esc(u)}</span></div>`, ct ? esc(fmtContent(ct.qty, ct.unitId, ct.approx)) : '')}
-    </div>`)}
-  </div>`;
-}
 
 // ---- admin-reports.js
 /* Admin: reports by partner / product / date and ordered quantities for a period (Р39), Excel export, print. */
@@ -5764,8 +5705,8 @@ function pageMyOrders() {
       return `<div class="p-order ${ui.pOrders.hl === o.id ? 'hl' : ''}">${head}<div class="p-order-body"><div class="grid g-main">
         <div><div class="card"><table class="table compact"><thead><tr><th>${tr('Продукт', 'Product')}</th><th class="right">${tr('Количество', 'Quantity')}</th><th class="right">${tr('Ед. цена с ДДС', 'Unit price incl. VAT')}</th><th class="right">${tr('Сума с ДДС', 'Amount incl. VAT')}</th></tr></thead><tbody>${lines}</tbody></table>
           <div class="card-foot"><div class="totals" style="max-width:300px;margin-left:auto">${weight ? `<div class="line"><span class="muted">${tr('Общо количество', 'Total quantity')}</span><span class="num">${esc(weight)}</span></div>` : ''}<div class="line grand"><span>${tr('Общо с ДДС', 'Total incl. VAT')}</span><span class="num">${money(t.gross)}</span></div><div class="line small"><span class="muted">${tr('в т.ч. ДДС', 'incl. VAT')}</span><span class="num muted">${money(t.vat)}</span></div></div></div></div>
-          ${o.note ? `<div class="callout mt-3">${ic('message', 16)}<div>${esc(o.note)}</div></div>` : ''}
-          <div class="row mt-3">${btn(tr('Поръчай отново', 'Order again'), { action: 'repeatOrder', data: { id: o.id }, icon: 'repeat', variant: 'primary' })}${o.receiptNumber ? btn(tr('Стокова разписка (PDF)', 'Delivery note (PDF)'), { action: 'showReceipt', data: { id: o.id }, icon: 'file' }) : ''}${btn(tr('Excel', 'Excel'), { action: 'orderXlsx', data: { id: o.id }, icon: 'download' })}</div>
+          ${o.note ? `<div class="callout mt-3">${ic('message', 16)}<div>${L(o.note)}</div></div>` : ''}
+          <div class="row mt-3">${btn(tr('Поръчай отново', 'Order again'), { action: 'repeatOrder', data: { id: o.id }, icon: 'repeat', variant: 'primary' })}${o.receiptNumber ? btn(tr('Стокова разписка (PDF)', 'Delivery note (PDF)'), { action: 'showReceipt', data: { id: o.id }, icon: 'file' }) : ''}${btn(tr('Изтегли PDF', 'Download PDF'), { action: 'orderPdf', data: { id: o.id }, icon: 'download' })}</div>
         </div>
         <div class="card pad"><h3 class="mb-3">${tr('История', 'History')}</h3>${historyTimeline(o.history, { partnerView: true })}</div>
       </div></div></div>`;
@@ -5780,6 +5721,259 @@ ACTIONS.pOrderToggle = (dd) => {
   ui.pOrders.open[dd.id] = !ui.pOrders.open[dd.id];
   ui.pOrders.hl = null;
   render();
+};
+
+// ---- pdf.js
+/* The partner's own order as a PDF file, made in the browser without a library: each A4 page is drawn on a canvas
+   (so Cyrillic needs no embedded font) and goes into the file as a picture. */
+
+const PDF = (() => {
+  const W = 595;
+  const H = 842;
+  const SCALE = 200 / 72; // 200 dpi: sharp on paper
+  const FONT = "-apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif";
+
+  /** pages: one list of drawing functions per page; each gets the 2D context with a point (1/72 in) as its unit. */
+  function build(title, pages) {
+    const enc = new TextEncoder();
+    const parts = [];
+    const offsets = [];
+    let size = 0;
+    const put = (x) => {
+      const bytes = typeof x === 'string' ? enc.encode(x) : x;
+      parts.push(bytes);
+      size += bytes.length;
+    };
+    const obj = (n, dict, stream = null) => {
+      offsets[n] = size;
+      put(`${n} 0 obj\n${stream ? dict.replace(/>>$/, `/Length ${stream.length} >>`) : dict}\n`);
+      if (stream) {
+        put('stream\n');
+        put(stream);
+        put('\nendstream\n');
+      }
+      put('endobj\n');
+    };
+    // Text outside ASCII is written in a PDF as UTF-16BE.
+    const utf16 = `<FEFF${[...Array(title.length).keys()].map((i) => title.charCodeAt(i).toString(16).padStart(4, '0')).join('')}>`;
+
+    put('%PDF-1.4\n');
+    put(new Uint8Array([0x25, 0xe2, 0xe3, 0xcf, 0xd3, 0x0a])); // tells programs that the file is binary
+    obj(1, '<< /Type /Catalog /Pages 2 0 R >>');
+    obj(2, `<< /Type /Pages /Count ${pages.length} /Kids [${pages.map((_, i) => `${4 + i * 3} 0 R`).join(' ')}] >>`);
+    obj(3, `<< /Title ${utf16} >>`);
+    pages.forEach((ops, i) => {
+      const n = 4 + i * 3;
+      const canvas = document.createElement('canvas');
+      canvas.width = Math.round(W * SCALE);
+      canvas.height = Math.round(H * SCALE);
+      const ctx = canvas.getContext('2d');
+      ctx.fillStyle = '#ffffff';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      ctx.scale(SCALE, SCALE);
+      for (const op of ops) op(ctx);
+      const jpeg = Uint8Array.from(atob(canvas.toDataURL('image/jpeg', 0.92).split(',')[1]), (c) => c.charCodeAt(0));
+      obj(n, `<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${W} ${H}] /Resources << /XObject << /P ${n + 2} 0 R >> >> /Contents ${n + 1} 0 R >>`);
+      obj(n + 1, '<< >>', enc.encode(`q ${W} 0 0 ${H} 0 0 cm /P Do Q`));
+      obj(n + 2, `<< /Type /XObject /Subtype /Image /Width ${canvas.width} /Height ${canvas.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode >>`, jpeg);
+    });
+    const xref = size;
+    const count = 4 + pages.length * 3;
+    put(`xref\n0 ${count}\n0000000000 65535 f \n${offsets.slice(1).map((o) => `${String(o).padStart(10, '0')} 00000 n \n`).join('')}`);
+    put(`trailer\n<< /Size ${count} /Root 1 0 R /Info 3 0 R >>\nstartxref\n${xref}\n%%EOF\n`);
+    return new Blob(parts, { type: 'application/pdf' });
+  }
+
+  function download(filename, title, pages) {
+    const url = URL.createObjectURL(build(title, pages));
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+  }
+
+  const measure = document.createElement('canvas').getContext('2d');
+  const setFont = (ctx, size, bold) => {
+    ctx.font = `${bold ? 700 : 400} ${size}px ${FONT}`;
+  };
+  /** Splits a text into lines of at most `width` points; a word longer than the line is cut. */
+  function wrap(text, width, size, bold = false) {
+    setFont(measure, size, bold);
+    const fits = (s) => measure.measureText(s).width <= width;
+    const out = [];
+    for (const paragraph of String(text).split('\n')) {
+      let line = '';
+      for (let word of paragraph.split(' ')) {
+        if (fits(line ? `${line} ${word}` : word)) {
+          line = line ? `${line} ${word}` : word;
+          continue;
+        }
+        if (line) out.push(line);
+        while (!fits(word) && word.length > 1) {
+          let k = word.length - 1;
+          while (k > 1 && !fits(word.slice(0, k))) k--;
+          out.push(word.slice(0, k));
+          word = word.slice(k);
+        }
+        line = word;
+      }
+      out.push(line);
+    }
+    return out;
+  }
+  const text = (s, x, y, { size = 9.5, bold = false, color = '#22302a', align = 'left' } = {}) => (ctx) => {
+    setFont(ctx, size, bold);
+    ctx.fillStyle = color;
+    ctx.textAlign = align;
+    ctx.fillText(s, x, y);
+  };
+  const rect = (x, y, w, h, color) => (ctx) => {
+    ctx.fillStyle = color;
+    ctx.fillRect(x, y, w, h);
+  };
+
+  return { W, H, build, download, wrap, text, rect };
+})();
+
+/** The order as its customer sees it in "My orders": prices with VAT, without the price group or anything internal. */
+function orderPdfPages(o) {
+  const { W, H, wrap, text, rect } = PDF;
+  const M = 42;
+  const R = W - M;
+  const BOTTOM = H - 62; // under it is only the footer
+  const MUTED = '#66756d';
+  const LINE = '#d9e2dc';
+  const c = state.company;
+  const p = byId(state.partners, o.partnerId);
+  const t = orderTotals(o);
+  const pages = [];
+  let ops;
+  let y;
+  const newPage = () => {
+    ops = [];
+    pages.push(ops);
+    y = M;
+  };
+  const lines = (list, x, step, style) => {
+    list.forEach((s, i) => ops.push(text(s, x, y + i * step, style)));
+    return list.length * step;
+  };
+
+  newPage();
+  ops.push(rect(0, 0, W, 6, state.theme.primary));
+  // The company on the left, how to reach it on the right.
+  y += 12;
+  const contacts = [...wrap(c.address, 210, 9), c.phone, c.email].filter(Boolean);
+  contacts.forEach((s, i) => ops.push(text(s, R, y + i * 13, { size: 9, color: MUTED, align: 'right' })));
+  const name = wrap(c.name, 280, 14, true);
+  const nameH = lines(name, M, 17, { size: 14, bold: true });
+  ops.push(text(`${tr('ЕИК', 'UIC')} ${c.eik} · ${tr('ДДС №', 'VAT No.')} ${c.vat}`, M, y + nameH, { size: 9, color: MUTED }));
+  y += Math.max(nameH + 13, contacts.length * 13);
+  ops.push(rect(M, y, R - M, 1, LINE));
+
+  y += 32;
+  ops.push(text(`${tr('Поръчка', 'Order')} №${o.number}`, M, y, { size: 19, bold: true }));
+  ops.push(text(STATUS[o.status].label(), R, y, { size: 11, bold: true, color: state.theme.primary, align: 'right' }));
+
+  y += 26;
+  const half = (R - M) / 2;
+  const block = (x, label, first, rest) => {
+    const top = y;
+    ops.push(text(label, x, y, { size: 8.5, color: MUTED }));
+    y += 14;
+    y += lines(wrap(first, half - 16, 10.5, true), x, 14, { size: 10.5, bold: true });
+    for (const s of rest.filter(Boolean)) y += lines(wrap(s, half - 16, 9.5), x, 13, {});
+    const bottom = y;
+    y = top;
+    return bottom;
+  };
+  const left = block(M, tr('Клиент', 'Customer'), p.name, [p.eik && `${tr('ЕИК', 'UIC')} ${p.eik}`, p.address]);
+  const hasDelivery = o.deliveryDate && o.status !== 'rejected';
+  const right = block(
+    M + half,
+    hasDelivery && o.status === 'pending' ? tr('Очаквана доставка', 'Expected delivery') : tr('Доставка', 'Delivery'),
+    hasDelivery ? fmtDateLong(o.deliveryDate) : '—',
+    [`${tr('Поръчана на', 'Ordered on')} ${fmtDateTime(o.createdAt)}`],
+  );
+  y = Math.max(left, right) + 8;
+
+  const colQty = 372;
+  const colUnit = 462;
+  const tableHead = () => {
+    ops.push(rect(M, y, R - M, 22, state.theme.soft));
+    const h = { size: 8.5, bold: true, color: '#3b4a42' };
+    ops.push(text(tr('Продукт', 'Product'), M + 8, y + 14.5, h));
+    ops.push(text(tr('Количество', 'Quantity'), colQty, y + 14.5, { ...h, align: 'right' }));
+    ops.push(text(tr('Ед. цена с ДДС', 'Unit price incl. VAT'), colUnit, y + 14.5, { ...h, align: 'right' }));
+    ops.push(text(tr('Сума с ДДС', 'Amount incl. VAT'), R - 8, y + 14.5, { ...h, align: 'right' }));
+    y += 22;
+  };
+  tableHead();
+  for (const l of o.lines) {
+    const { product, variant } = variantInfo(l.variantId);
+    const title = wrap(loc(product.name), 215, 10, true);
+    const pack = wrap(loc(variant.name), 215, 9);
+    const h = 12 + title.length * 13 + pack.length * 12;
+    if (y + h > BOTTOM) {
+      newPage();
+      tableHead();
+    }
+    const base = y + 16;
+    ops.push(text(qtyWithContent(l.variantId, l.qty), colQty, base, { size: 10, align: 'right' }));
+    ops.push(text(money(withVat(l.unit)), colUnit, base, { size: 10, align: 'right' }));
+    ops.push(text(money(withVat(lineTotal(l))), R - 8, base, { size: 10, bold: true, align: 'right' }));
+    const top = y;
+    y = base;
+    y += lines(title, M + 8, 13, { size: 10, bold: true });
+    lines(pack, M + 8, 12, { size: 9, color: MUTED });
+    y = top + h;
+    ops.push(rect(M, y, R - M, 0.6, LINE));
+  }
+
+  // The totals stay together: on a new page when they don't fit under the last row.
+  const weight = contentSummaryText(o.lines);
+  if (y + 84 > BOTTOM) newPage();
+  y += 24;
+  const totalLine = (label, value, style, step) => {
+    ops.push(text(label, 330, y, { ...style }));
+    ops.push(text(value, R - 8, y, { ...style, align: 'right' }));
+    y += step;
+  };
+  if (weight) totalLine(tr('Общо количество', 'Total quantity'), weight, { size: 9.5, color: MUTED }, 20);
+  totalLine(tr('Общо с ДДС', 'Total incl. VAT'), money(t.gross), { size: 13, bold: true }, 17);
+  totalLine(tr('в т.ч. ДДС', 'incl. VAT'), money(t.vat), { size: 9.5, color: MUTED }, 24);
+
+  if (o.note) {
+    const note = wrap(loc(o.note), R - M, 9.5);
+    if (y + 28 > BOTTOM) newPage();
+    y += 14;
+    ops.push(text(tr('Бележка към поръчката', 'Note to the order'), M, y, { size: 8.5, color: MUTED }));
+    y += 14;
+    for (const s of note) {
+      if (y > BOTTOM) {
+        newPage();
+        y += 12;
+      }
+      ops.push(text(s, M, y));
+      y += 13;
+    }
+  }
+
+  pages.forEach((page, i) => {
+    const style = { size: 8.5, color: MUTED };
+    page.push(rect(M, H - 48, R - M, 0.6, LINE));
+    page.push(text(tr('Копие на Вашата поръчка. Не е документ за продажба.', 'A copy of your order. Not a sales document.'), M, H - 33, style));
+    page.push(text(`${tr('Поръчка', 'Order')} №${o.number} · ${tr(`стр. ${i + 1} от ${pages.length}`, `page ${i + 1} of ${pages.length}`)}`, R, H - 33, { ...style, align: 'right' }));
+  });
+  return pages;
+}
+ACTIONS.orderPdf = (d) => {
+  const o = byId(state.orders, d.id);
+  PDF.download(`${tr('poruchka', 'order')}-${o.number}.pdf`, `${tr('Поръчка', 'Order')} №${o.number}`, orderPdfPages(o));
+  toast(tr('Поръчката е изтеглена като PDF файл.', 'The order was downloaded as a PDF file.'));
 };
 
 // ---- share.js

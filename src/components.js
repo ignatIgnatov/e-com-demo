@@ -125,17 +125,6 @@ function options(items, selected, getLabel = (x) => loc(x.name), getId = (x) => 
 function dayOptions(selected) {
   return [1, 2, 3, 4, 5, 6].map((d) => `<option value="${d}" ${Number(selected) === d ? 'selected' : ''}>${esc(dayOfWeekName(d))}</option>`).join('');
 }
-function variantOptions(selected, { placeholder } = {}) {
-  const groups = state.categories
-    .map((c) => {
-      const items = state.products
-        .filter((p) => p.categoryId === c.id)
-        .flatMap((p) => p.variants.map((v) => `<option value="${v.id}" ${v.id === selected ? 'selected' : ''}>${esc(loc(p.name))} — ${esc(loc(v.name))}</option>`));
-      return items.length ? `<optgroup label="${esc(loc(c.name))}">${items.join('')}</optgroup>` : '';
-    })
-    .join('');
-  return (placeholder ? `<option value="">${esc(placeholder)}</option>` : '') + groups;
-}
 
 /* ---------- Charts ---------- */
 function niceMax(v) {
@@ -216,7 +205,7 @@ function receiptDoc(o) {
         : ''
     }
     ${contentSummaryText(o.lines) ? `<div style="margin-top:10px"><b>${tr('Общо количество', 'Total quantity')}:</b> ${esc(contentSummaryText(o.lines))}</div>` : ''}
-    ${o.note ? `<div style="margin-top:8px"><b>${tr('Бележка', 'Note')}:</b> ${esc(o.note)}</div>` : ''}
+    ${o.note ? `<div style="margin-top:8px"><b>${tr('Бележка', 'Note')}:</b> ${L(o.note)}</div>` : ''}
     <div class="sign"><div>${tr('Предал', 'Delivered by')}: ${esc(c.mol)}</div><div>${tr('Приел', 'Received by')}: ${esc(p.contact)}</div></div>
   </div>`;
 }
